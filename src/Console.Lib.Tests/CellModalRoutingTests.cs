@@ -139,14 +139,14 @@ public class CellModalRoutingTests
 
         var modal = rig.Surface.Ui.PaintedModal;
         modal.ShouldNotBeNull("the narrow form is what was painted, and it is still the modal's Top");
-        modal.Card.Width.ShouldBeLessThan(20f, "the card is the 10 wide narrow form, not the 60 wide full one");
+        modal.Card.Width.ShouldBe(10f,"the card is the 10 wide narrow form, not the 60 wide full one");
 
         // On the narrow card: consumed, nothing closes.
         rig.Press((int)modal.Card.X + 2, (int)modal.Card.Y + 2).ShouldBeTrue();
         rig.Dismissed.ShouldBe(0);
 
-        // Outside the card, on a base row: dismisses once, fires no base row.
-        rig.Press(2, 9).ShouldBeTrue();
+        // Outside the card (x 25 to 34), on a base row (rows 0 to 3): dismisses once, fires no base row.
+        rig.Press(2, 1).ShouldBeTrue();
         rig.Dismissed.ShouldBe(1);
         rig.BaseRowsFired.ShouldBeEmpty();
     }
