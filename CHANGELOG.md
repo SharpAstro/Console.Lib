@@ -12,7 +12,7 @@ changed and why.
 ## 5.40
 
 - DIR.Lib pin 11.105.10381 to 11.110.11121, in lockstep with DIR.Lib.Debug.
-- Fix #113: a `Builder.Modal` whose Top took its `NarrowForm` (`Builder.ConfirmChoices` narrow, DIR.Lib 11.109) is still modal on the cell surface. `CellInputSurface` matches the Top through `Node.IsArrangedFormOf`, so a press outside the card and Escape still dismiss.
+- Fix #113 and #114: a `Builder.Modal` whose Top took its `NarrowForm` (`Builder.ConfirmChoices` narrow, DIR.Lib 11.109) is still modal on the cell surface. `CellInputSurface` matches the Top through `Node.IsArrangedFormOf`, so a press outside the card and Escape still dismiss. This settles DIR347:R1.4, the point DIR.Lib #347's review deferred to Console.Lib.
 - Test: `CellModalRoutingTests.ATopThatTookItsNarrowFormIsStillModal` and the Escape twin.
 
 ## 5.39
