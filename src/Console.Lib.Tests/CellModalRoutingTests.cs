@@ -37,6 +37,9 @@ public class CellModalRoutingTests
 
         public bool Open { get; private set; } = true;
 
+        /// <summary>When set the Top is a card wider than the rig that declares a 10 cell wide narrow form.</summary>
+        public bool NarrowTop { get; init; }
+
         public int Dismissed { get; private set; }
 
         public List<int> BaseRowsFired { get; } = [];
@@ -61,7 +64,13 @@ public class CellModalRoutingTests
             if (Open)
             {
                 var card = ListNode("card", Card, _ => { }).Pad(1, 1).Bg(new RGBAColor32(10, 10, 10, 255)).WFixed(10).HFixed(6);
-                top = Layout.Builder.AnchoredTo(new RectF32(25, 4, 0, 0), card);
+                var at = new RectF32(25, 4, 0, 0);
+                top = Layout.Builder.AnchoredTo(at, card);
+                if (NarrowTop)
+                {
+                    var wide = ListNode("card", Card, _ => { }).Pad(1, 1).Bg(new RGBAColor32(10, 10, 10, 255)).WFixed(60).HFixed(6);
+                    top = Layout.Builder.AnchoredTo(at, wide).OrWhenNarrow(top);
+                }
             }
 
             var tree = Layout.Builder.Modal(page, top, () => { Dismissed++; Open = false; });
@@ -115,6 +124,37 @@ public class CellModalRoutingTests
     public void EscapeDismisses()
     {
         var rig = new Rig();
+        rig.Frame();
+
+        rig.Key(InputKey.Escape);
+
+        rig.Dismissed.ShouldBe(1);
+    }
+
+    [Fact]
+    public void ATopThatTookItsNarrowFormIsStillModal()
+    {
+        var rig = new Rig { NarrowTop = true };
+        rig.Frame();
+
+        var modal = rig.Surface.Ui.PaintedModal;
+        modal.ShouldNotBeNull("the narrow form is what was painted, and it is still the modal's Top");
+        modal.Card.Width.ShouldBeLessThan(20f, "the card is the 10 wide narrow form, not the 60 wide full one");
+
+        // On the narrow card: consumed, nothing closes.
+        rig.Press((int)modal.Card.X + 2, (int)modal.Card.Y + 2).ShouldBeTrue();
+        rig.Dismissed.ShouldBe(0);
+
+        // Outside the card, on a base row: dismisses once, fires no base row.
+        rig.Press(2, 9).ShouldBeTrue();
+        rig.Dismissed.ShouldBe(1);
+        rig.BaseRowsFired.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ATopThatTookItsNarrowFormDismissesOnEscape()
+    {
+        var rig = new Rig { NarrowTop = true };
         rig.Frame();
 
         rig.Key(InputKey.Escape);

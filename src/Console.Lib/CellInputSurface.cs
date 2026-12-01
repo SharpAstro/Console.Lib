@@ -180,7 +180,8 @@ public sealed class CellInputSurface(WindowUiSettings ui) : IPixelWidget
                 modalDepth = depth;
                 modalOverlay = declaredModal;
             }
-            else if (modalOverlay is not null && modalClaim is null && ReferenceEquals(node, modalOverlay.Top))
+            // The modal's Top, or the NarrowForm the engine arranged in its place, begins the claim (DIR.Lib 11.110).
+            else if (modalOverlay is not null && modalClaim is null && node.IsArrangedFormOf(modalOverlay.Top))
             {
                 modalClaim = Ui.NoteModalPainted(this, _tracker.Regions.Length, _painted.Count,
                     new RectF32(r.X, r.Y, r.Width, r.Height), modalOverlay.OnDismiss);
