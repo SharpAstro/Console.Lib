@@ -9,6 +9,12 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.40
+
+- DIR.Lib pin 11.105.10381 to 11.110.11121, in lockstep with DIR.Lib.Debug.
+- Fix #113: a `Builder.Modal` whose Top took its `NarrowForm` (`Builder.ConfirmChoices` narrow, DIR.Lib 11.109) is still modal on the cell surface. `CellInputSurface` matches the Top through `Node.IsArrangedFormOf`, so a press outside the card and Escape still dismiss.
+- Test: `CellModalRoutingTests.ATopThatTookItsNarrowFormIsStillModal` and the Escape twin.
+
 ## 5.39
 
 - **DIR.Lib 11.105.** The cell painter takes DIR330's additions. `Content.Text.Weight`: a `Bold` text leaf is drawn in SGR
