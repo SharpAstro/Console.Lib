@@ -43,6 +43,8 @@ internal static class CellRules
 
             // A leaf that paints its own content on its fill (an icon's glyph, a field) holds what it shows, as a label inside it would:
             // a button group's icon segment, one row on its own fill, is a button, not a bar (pilot #1071).
+    // A host-drawn Fill leaf is exempt too, on purpose: the recorder cannot tell whether drawFill wrote anything, and HoldsContent
+    // already treats a Fill descendant as content, so a bar drawn that way is not reported here.
             if (rules.HasFlag(CellWireframeRules.SolidStrip) && !f.IsText && !f.PaintsContent && f.OwnFill && f.FillPainted && !f.ThinFill
                 && f.Clipped.Height == 1 && f.Clipped.Width > 0 && f.Clipped.Width == ContainerWidth(facts, i, wf)
                 && !HoldsContent(facts, i))
