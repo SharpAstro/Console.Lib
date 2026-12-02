@@ -433,6 +433,20 @@ public class CellWireframeTests
     }
 
     [Fact]
+    public void LabelCutAtAWideRightBorderOnACellTreeIsNotCutWithRoom()
+    {
+        // A cell-authored border of width 2 reserves two columns though one ring is painted; the content edge is two in.
+        var label = new Layout.Node.Leaf(new Layout.Content.Text(new string('x', 40), 12f)) { Width = Layout.Sizing.Star(), Height = Layout.Sizing.Fixed(1) };
+        var box = new Layout.Node.Stack([label]) { Width = Layout.Sizing.Star(), Height = Layout.Sizing.Star() }.Border(new RGBAColor32(0xff, 0, 0, 0xff), 2f);
+        var arranged = Layout.Engine.Arrange(new Layout.Node.Stack([box]), new Rect<int>(0, 0, 20, 5), CellMeasureContext.CellAuthored);
+        var frame = RecordCells(arranged);
+        var result = CellWireframe.CheckCells(frame);
+
+        frame.Facts.ShouldContain(f => f.BorderColumns == 2);
+        result.CellFindings.ShouldNotContain(f => f.Rule == CellWireframeRules.CutWithRoom, CellWireframe.Describe(result));
+    }
+
+    [Fact]
     public void LabelCutShortOfItsContainersPaddingIsStillCutWithRoom()
     {
         // The padding is taken off, not the room before it: a label cut two cells short of the content edge still has room.
