@@ -273,8 +273,8 @@ public static class CellLayout
             var focusCursor = declared.Count > 0 ? declared.Peek().Cursor : surfaceCursor;
             // One focus decision (FocusedFill) for this node and for what its Star siblings read of it (ResolveFill):
             // the cursor, the fill beneath the node (what its parent left) and whether an ancestor is disabled.
-            var fillContext = new FillContext(focusCursor, under, disabledDepth >= 0 && disabledDepth < arrangedNode.Depth);
-            var focused = FocusedFill(node, fillContext);
+            var fillContext = new FillContext(focusCursor, under, disabledDepth >= 0 && disabledDepth < arrangedNode.Depth, pointer);
+            var focused = FocusedFill(node, fillContext, rect);
             var ringFill = focused is { Ring: true } r ? r.Fill : (RGBAColor32?)null;
             var nodeFill = focused is { } f
                 ? f.Fill
@@ -695,7 +695,7 @@ public static class CellLayout
     /// <summary>
     /// Which arranged nodes a hover reveal hides for <paramref name="pointer"/> (cells; null is no pointer), by DIR.Lib's
     /// own rule (PixelWidgetBase's row scopes): a node with <see cref="Layout.Node.RevealsOnRowHover"/> is shown only
-    /// while the pointer is inside its row -- the nearest ENCLOSING ancestor with a Hit, a HoverBackground or
+    /// while the pointer is inside its row -- the nearest ENCLOSING ancestor with a Hit, a HoverBackground (or FocusHoverBackground) or
     /// <see cref="Layout.Node.IsSelected"/> (its own rect when there is none) -- or always while that row is selected.
     /// A node resolves against the row scope pushed BEFORE its own, so a revealed button with a Hit of its own still
     /// answers to its row; a hidden subtree is stepped over until the walk returns to its depth. Returns null when
@@ -743,7 +743,7 @@ public static class CellLayout
                 }
             }
 
-            if (node.Hit is not null || node.HoverBackground is not null || node.IsSelected)
+            if (node.Hit is not null || node.HoverBackground is not null || node.FocusHoverBackground is not null || node.IsSelected)
             {
                 rows.Push((depth, rect, node.IsSelected));
             }
@@ -940,26 +940,42 @@ public static class CellLayout
         : n is Layout.Node.Leaf { Content: Layout.Content.Box { Color.Alpha: > 0 } box } ? box.Color : null;
 
     // What Paint decides about focus for a node, from what the walk knows at it: the declared (or surface) cursor,
-    // the fill beneath the node, and whether an ancestor is disabled. Siblings share all three, so a Star neighbour
-    // asking about a sibling passes its own context and gets the same answer Paint gives when it reaches that sibling.
-    private readonly record struct FillContext(ListCursor? Cursor, RGBAColor32 Under, bool AncestorDisabled);
+    // the fill beneath the node, whether an ancestor is disabled and the pointer (cells). Siblings share all of it, so
+    // a Star neighbour asking about a sibling passes its own context and the sibling's rect and gets the same answer
+    // Paint gives when it reaches that sibling.
+    private readonly record struct FillContext(ListCursor? Cursor, RGBAColor32 Under, bool AncestorDisabled,
+        (float X, float Y)? Pointer = null);
 
-    // The fill focus gives the node, or null when focus does not touch it: FocusBackground while the cursor is on
-    // its hit (it wins over the ring), else the ring's cell fill (RingFill). Ring says which, so Paint re-inks a label
-    // only under a ring. Paint and ResolveFill both read this one decision.
-    private static (RGBAColor32 Fill, bool Ring)? FocusedFill(Layout.Node n, FillContext context)
+    private static bool PointerIn(FillContext context, Rect<int> rect)
+        => context.Pointer is { } at && at.X >= rect.X && at.X < rect.X + rect.Width && at.Y >= rect.Y && at.Y < rect.Y + rect.Height;
+
+    // The fill focus gives the node, or null when focus does not touch it, in DIR.Lib 11.111's order: while the
+    // cursor is on its hit, FocusHoverBackground when the pointer is also inside its rect, else FocusBackground (a
+    // hovered cursor row without a FocusHoverBackground keeps its focus fill); else the ring's cell fill (RingFill).
+    // DIR.Lib puts a pressed fill first, but a cell surface has no pressed state (no PressedBackground here), so none
+    // is resolved. Hover and Background are Paint's own tail. Ring says which, so Paint re-inks a label only under a
+    // ring. Paint and ResolveFill both read this one decision.
+    private static (RGBAColor32 Fill, bool Ring)? FocusedFill(Layout.Node n, FillContext context, Rect<int> rect)
     {
-        if (n.FocusBackground is { } focus && context.Cursor is not null && context.Cursor.IsOn(n.Hit))
+        if (context.Cursor is not null && context.Cursor.IsOn(n.Hit))
         {
-            return (focus, false);
+            if (n.FocusHoverBackground is { } focusHover && PointerIn(context, rect))
+            {
+                return (focusHover, false);
+            }
+
+            if (n.FocusBackground is { } focus)
+            {
+                return (focus, false);
+            }
         }
 
         return RingFill(n, context.Under, context.Cursor, context.AncestorDisabled) is { } ring ? (ring, true) : null;
     }
 
     // What Paint itself would fill the node with: its focused fill (FocusedFill), else its own fill.
-    private static RGBAColor32? ResolveFill(Layout.Node n, FillContext context)
-        => FocusedFill(n, context)?.Fill ?? OwnFill(n);
+    private static RGBAColor32? ResolveFill(Layout.Node n, FillContext context, Rect<int> rect)
+        => FocusedFill(n, context, rect)?.Fill ?? OwnFill(n);
 
     // How a cell surface shows Node.FocusRing. A pixel surface strokes the ring outside the edge, and a cell surface
     // has no room out there, so the node's own cells carry it: the ring colour becomes the node's fill while the
@@ -967,7 +983,7 @@ public static class CellLayout
     // UiPalette.Focus, which IS Accent -- would not change, so it reverses instead: the fill becomes whichever of
     // black and white contrasts most with it, and the label is re-inked (LegibleInk). Null when the node shows no
     // ring: disabled (itself or an ancestor, the pixel painter's rule), a transparent colour or zero width, or the
-    // cursor elsewhere. FocusBackground is checked by the caller first and wins.
+    // cursor elsewhere. FocusHoverBackground and FocusBackground are checked by the caller first and win.
     private const float RingDistinct = 1.5f;
     private const float AaText = 4.5f;
 
@@ -1103,9 +1119,9 @@ public static class CellLayout
         // A neighbour only shares the boundary cell when it touches: a Stack gap between them is cells of what is
         // under, so the gap cell must not take the neighbour's colour.
         RGBAColor32? next = selfK + 1 < kids.Count && IsPlainStar(kids[selfK + 1].Node)
-            && kids[selfK + 1].Bounds.X <= kids[selfK].Bounds.Right ? ResolveFill(kids[selfK + 1].Node, context) : null;
+            && kids[selfK + 1].Bounds.X <= kids[selfK].Bounds.Right ? ResolveFill(kids[selfK + 1].Node, context, kids[selfK + 1].Bounds) : null;
         var prevFilled = selfK > 0 && IsPlainStar(kids[selfK - 1].Node)
-            && kids[selfK].Bounds.X <= kids[selfK - 1].Bounds.Right && ResolveFill(kids[selfK - 1].Node, context) is not null;
+            && kids[selfK].Bounds.X <= kids[selfK - 1].Bounds.Right && ResolveFill(kids[selfK - 1].Node, context, kids[selfK - 1].Bounds) is not null;
         return new StarSpan(start, end, next, prevFilled);
     }
 
