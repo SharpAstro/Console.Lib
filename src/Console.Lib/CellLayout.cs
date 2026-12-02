@@ -313,8 +313,9 @@ public static class CellLayout
                     (border.Sides.HasFlag(Layout.BorderSides.Top) && rect.Y == arrangedNode.Bounds.Y ? 1 : 0)
                     + (border.Sides.HasFlag(Layout.BorderSides.Bottom) && rect.Bottom == arrangedNode.Bounds.Bottom ? 1 : 0),
                     // Columns the engine reserved (MapExtent): one on a pixel-authored tree, the rounded width on a cell-authored one,
-                    // though only one ring is painted. The room end follows the content edge the arrangement made.
-                    border.Sides.HasFlag(Layout.BorderSides.Right) && rect.Right == arrangedNode.Bounds.Right
+                    // though only one ring is painted. The room end follows the content edge the arrangement made. Recorded whether or
+                    // not a scroll clip cuts that column: the reservation is the engine's, and CellRules bounds the room by the clip.
+                    border.Sides.HasFlag(Layout.BorderSides.Right)
                         ? (pixel ? 1 : Math.Max(1, (int)MathF.Round(border.Width))) : 0);
             }
 

@@ -61,7 +61,7 @@ public readonly record struct CellFact(
     /// <summary>How many of a declared border's Top and Bottom rows are visible in the clipped rect (a side counts only when declared and not cut off by the clip). Those rows are border, not empty rows inside the fill. An init property for the same reason as <see cref="PaddingRows"/>.</summary>
     public int BorderRows { get; init; }
 
-    /// <summary>1 when a declared Right border column is visible in the arranged rect (not cut off by the clip), else 0. That column is border, so it is not room for content either (pilot #1215). An init property for the same reason as <see cref="PaddingRows"/>.</summary>
+    /// <summary>The number of columns the arrangement reserved for a declared Right border (1 on a pixel-authored tree, the rounded width on a cell-authored one), else 0; recorded whatever the clip shows. Those columns are border, so they are not room for content either (pilot #1215). An init property for the same reason as <see cref="PaddingRows"/>.</summary>
     public int BorderColumns { get; init; }
 }
 
