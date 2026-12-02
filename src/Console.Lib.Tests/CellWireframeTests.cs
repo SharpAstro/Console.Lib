@@ -351,6 +351,19 @@ public class CellWireframeTests
     }
 
     [Fact]
+    public void OneRowIconOnItsOwnFillIsNotASolidStrip()
+    {
+        // A button group's icon segment (pilot #1071): the icon leaf carries the fill and draws its glyph on it, with no child to hold content.
+        var icon = new Layout.Node.Leaf(new Layout.Content.Icon(Layout.IconKind.Grid, 12f))
+        {
+            Background = Paint, Height = Layout.Sizing.Fixed(16), Width = Layout.Sizing.Star(),
+        };
+        var result = CheckRuleTree(icon);
+
+        CellRules(result).ShouldNotContain(CellWireframeRules.SolidStrip, CellWireframe.Describe(result));
+    }
+
+    [Fact]
     public void OneRowStripNarrowerThanItsContainerIsNotASolidStrip()
     {
         var result = CheckRuleTree(RuleStrip(16f, star: false));
