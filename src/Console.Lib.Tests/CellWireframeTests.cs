@@ -364,6 +364,29 @@ public class CellWireframeTests
     }
 
     [Fact]
+    public void OneRowTextInputOnItsOwnFillIsNotASolidStrip()
+    {
+        // The field the PaintsContent exemption names: a text input leaf draws its own text and caret on its fill.
+        var field = Layout.Builder.TextInput(new TextInputState { Text = "x" }, 1f).RowH(1).WStar() with { Background = Paint };
+        var result = CheckRuleTree(field);
+
+        CellRules(result).ShouldNotContain(CellWireframeRules.SolidStrip, CellWireframe.Describe(result));
+    }
+
+    [Fact]
+    public void OneRowBareBoxLeafOnItsOwnFillIsStillASolidStrip()
+    {
+        // Negative control: a leaf whose content paints nothing of its own (a Box) is a bar, exempt from nothing.
+        var box = new Layout.Node.Leaf(new Layout.Content.Box(1f, 1f))
+        {
+            Background = Paint, Height = Layout.Sizing.Fixed(16), Width = Layout.Sizing.Star(),
+        };
+        var result = CheckRuleTree(box);
+
+        CellRules(result).ShouldContain(CellWireframeRules.SolidStrip, CellWireframe.Describe(result));
+    }
+
+    [Fact]
     public void OneRowStripNarrowerThanItsContainerIsNotASolidStrip()
     {
         var result = CheckRuleTree(RuleStrip(16f, star: false));
