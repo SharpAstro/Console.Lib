@@ -151,6 +151,7 @@ public static class CellWireframe
 
         /// <summary>A declared border painted on the fact just recorded: part of its node, so neither text nor a fill.</summary>
         /// <param name="borderRows">How many of the border's Top/Bottom rows are visible in the clipped rect.</param>
+        /// <param name="borderColumns">The columns the arrangement reserved for a declared Right border (1 pixel-authored, the rounded width cell-authored), else 0.</param>
         public void Border(int borderRows = 0, int borderColumns = 0)
             => _facts[^1] = _facts[^1] with { Bordered = true, BorderRows = borderRows, BorderColumns = borderColumns };
 
