@@ -9,6 +9,11 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.42
+
+- Fix (pilot #1071): the wireframe's SolidStrip rule no longer reports a one-row leaf that paints its own content on its own fill, such as a button group's icon segment. It asked whether a filled strip held content by its descendants only, so an icon leaf (fill and glyph on one node) read as an empty bar. It surfaced once DIR.Lib 11.112 gave an inset group's face its row in a terminal.
+- Test: `CellWireframeTests.OneRowIconOnItsOwnFillIsNotASolidStrip`.
+
 ## 5.41
 
 - DIR.Lib pin 11.110.11121 to 11.111.11211, in lockstep with DIR.Lib.Debug.

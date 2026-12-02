@@ -41,7 +41,9 @@ internal static class CellRules
                     new RectF32(f.Clipped.X, f.Clipped.Y, f.Clipped.Width, f.Clipped.Height)));
             }
 
-            if (rules.HasFlag(CellWireframeRules.SolidStrip) && !f.IsText && f.OwnFill && f.FillPainted && !f.ThinFill
+            // A leaf that paints its own content on its fill (an icon's glyph, a field) holds what it shows, as a label inside it would:
+            // a button group's icon segment, one row on its own fill, is a button, not a bar (pilot #1071).
+            if (rules.HasFlag(CellWireframeRules.SolidStrip) && !f.IsText && !f.PaintsContent && f.OwnFill && f.FillPainted && !f.ThinFill
                 && f.Clipped.Height == 1 && f.Clipped.Width > 0 && f.Clipped.Width == ContainerWidth(facts, i, wf)
                 && !HoldsContent(facts, i))
             {
