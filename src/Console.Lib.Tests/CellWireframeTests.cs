@@ -406,6 +406,30 @@ public class CellWireframeTests
     }
 
     [Fact]
+    public void LabelCutAtItsContainersPaddingIsNotCutWithRoom()
+    {
+        // pilot #1215: a page padded one cell a side cuts a long line at its content edge; the padding cell beyond it is no room.
+        var label = new Layout.Node.Leaf(new Layout.Content.Text(new string('x', 40), 12f)) { Width = Layout.Sizing.Star(), Height = Layout.Sizing.Fixed(16) };
+        var page = new Layout.Node.Stack([label]) { Padding = 8f, Width = Layout.Sizing.Star(), Height = Layout.Sizing.Star() };
+        var arranged = Layout.Engine.Arrange(new Layout.Node.Stack([page]), new Rect<int>(0, 0, 20, 4), CellMeasureContext.PixelAuthored);
+        var result = CellWireframe.CheckCells(RecordCells(arranged));
+
+        result.CellFindings.ShouldNotContain(f => f.Rule == CellWireframeRules.CutWithRoom, CellWireframe.Describe(result));
+    }
+
+    [Fact]
+    public void LabelCutShortOfItsContainersPaddingIsStillCutWithRoom()
+    {
+        // The padding is taken off, not the room before it: a label cut two cells short of the content edge still has room.
+        var label = new Layout.Node.Leaf(new Layout.Content.Text(new string('x', 40), 12f)) { Width = Layout.Sizing.Fixed(128), Height = Layout.Sizing.Fixed(16) };
+        var page = new Layout.Node.Stack([label]) { Padding = 8f, Width = Layout.Sizing.Star(), Height = Layout.Sizing.Star() };
+        var arranged = Layout.Engine.Arrange(new Layout.Node.Stack([page]), new Rect<int>(0, 0, 20, 4), CellMeasureContext.PixelAuthored);
+        var result = CellWireframe.CheckCells(RecordCells(arranged));
+
+        result.CellFindings.ShouldContain(f => f.Rule == CellWireframeRules.CutWithRoom, CellWireframe.Describe(result));
+    }
+
+    [Fact]
     public void CutLabelWithAPaintedBoxSiblingToItsRightIsNotCutWithRoom()
     {
         var container = new Layout.Node.Stack([]);

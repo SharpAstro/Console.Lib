@@ -146,8 +146,8 @@ public static class CellWireframe
 
         public ImmutableArray<CellFact> Facts => [.. _facts];
 
-        public void Node(int depth, Rect<int> bounds, Rect<int> clipped, bool isText, bool ownFill, bool fillPainted, bool paintsContent = false, int paddingRows = 0, bool thinFill = false)
-            => _facts.Add(new CellFact(depth, bounds, clipped, isText, ownFill, fillPainted, -1, 0, 0, paintsContent) { PaddingRows = paddingRows, ThinFill = thinFill });
+        public void Node(int depth, Rect<int> bounds, Rect<int> clipped, bool isText, bool ownFill, bool fillPainted, bool paintsContent = false, int paddingRows = 0, bool thinFill = false, int paddingColumns = 0)
+            => _facts.Add(new CellFact(depth, bounds, clipped, isText, ownFill, fillPainted, -1, 0, 0, paintsContent) { PaddingRows = paddingRows, ThinFill = thinFill, PaddingColumns = paddingColumns });
 
         /// <summary>A declared border painted on the fact just recorded: part of its node, so neither text nor a fill.</summary>
         /// <param name="borderRows">How many of the border's Top/Bottom rows are visible in the clipped rect.</param>

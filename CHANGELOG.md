@@ -9,6 +9,11 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.43
+
+- Fix (pilot #1215): the wireframe's CutWithRoom no longer counts a container's own padding as room. It measured the room to a cut line's right up to its container's outer edge, padding included, so a line cut at a padded page's content edge reported the padding cell as free. The recorder now keeps each node's horizontal padding in cells (`CellFact.PaddingColumns`, mapped as the arrangement maps it: at most one column a side on a pixel-authored tree) and the room ends at the content edge. pilot's 101-column docked pages (a page of 63 columns) cut their header lines there.
+- Tests: `CellWireframeTests.LabelCutAtItsContainersPaddingIsNotCutWithRoom`, and `LabelCutShortOfItsContainersPaddingIsStillCutWithRoom` for the room before it.
+
 ## 5.42
 
 - Fix (pilot #1071): the wireframe's SolidStrip rule no longer reports a one-row leaf that paints its own content on its own fill, such as a button group's icon segment. It asked whether a filled strip held content by its descendants only, so an icon leaf (fill and glyph on one node) read as an empty bar. It surfaced once DIR.Lib 11.112 gave an inset group's face its row in a terminal.
