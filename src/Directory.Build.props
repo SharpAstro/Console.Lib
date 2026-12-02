@@ -35,7 +35,7 @@
     when you bump this.
   -->
   <PropertyGroup>
-    <VersionMajorMinor>5.42</VersionMajorMinor>
+    <VersionMajorMinor>5.43</VersionMajorMinor>
     <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run><attempt>+<sha>, and the
          condition lets it win. -->
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">$(VersionMajorMinor).0</VersionPrefix>

@@ -299,7 +299,9 @@ public static class CellLayout
                 nodeFilled, nodePainted, node is Layout.Node.Leaf { Content: Layout.Content.Icon or Layout.Content.TextInput or Layout.Content.Fill },
                 // Top plus bottom padding in cells, as the arrangement rounded it (a pixel-authored tree floors to whole rows).
                 2 * (pixel ? (int)MathF.Floor(node.PadDown / 16f) : (int)MathF.Round(node.PadDown)),
-                thinFill: nodeFilled && IsThinFill(arranged, index, pixel, rect));
+                thinFill: nodeFilled && IsThinFill(arranged, index, pixel, rect),
+                // A side's horizontal padding in cells, as MapExtent gave it (a pixel-authored tree: at most one column a side).
+                paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
 
             if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border)
             {

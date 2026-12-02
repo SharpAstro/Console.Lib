@@ -46,6 +46,12 @@ public readonly record struct CellFact(
     /// <summary>Top plus bottom vertical padding in cells. An init property, not a constructor parameter, so the constructor keeps the shape it had before 5.20.</summary>
     public int PaddingRows { get; init; }
 
+    /// <summary>
+    /// Horizontal padding in cells, a side, as the arrangement mapped it: the columns inside the node's rect that are its inset, not room for its
+    /// content (pilot #1215). An init property for the same reason as <see cref="PaddingRows"/>.
+    /// </summary>
+    public int PaddingColumns { get; init; }
+
     /// <summary>The own fill was painted as sub-cell upper half blocks (a thin line), not whole cells. An init property for the same reason as <see cref="PaddingRows"/>.</summary>
     public bool ThinFill { get; init; }
 

@@ -179,8 +179,9 @@ internal static class CellRules
             return null;
         }
 
+        // Up to the container's content edge: its right padding is its inset, not room the text could have had (pilot #1215).
         var from = f.Clipped.Right;
-        var to = facts[container].Clipped.Right;
+        var to = Math.Min(facts[container].Clipped.Right, facts[container].Bounds.Right - facts[container].PaddingColumns);
         if (to <= from || f.Row < facts[container].Clipped.Y || f.Row >= facts[container].Clipped.Bottom)
         {
             return null;
