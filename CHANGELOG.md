@@ -9,6 +9,12 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.41
+
+- DIR.Lib pin 11.110.11121 to 11.111.11211, in lockstep with DIR.Lib.Debug.
+- Fix #116: a hovered row that is also the cursor's row keeps its selection. The cell painter resolves a node's fill as `FocusHoverBackground` (cursor's row and under the pointer), else `FocusBackground` / the focus ring, else `HoverBackground`, else `Background`, following DIR.Lib #349 and #350. `HiddenByReveal` treats `FocusHoverBackground` as a row scope.
+- Test: `CellLayoutFocusHoverTests`, the four fill states.
+
 ## 5.40
 
 - DIR.Lib pin 11.105.10381 to 11.110.11121, in lockstep with DIR.Lib.Debug.
