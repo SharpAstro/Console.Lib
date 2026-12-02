@@ -11,8 +11,8 @@ changed and why.
 
 ## 5.43
 
-- Fix (pilot #1215): the wireframe's CutWithRoom no longer counts a container's own padding as room. It measured the room to a cut line's right up to its container's outer edge, padding included, so a line cut at a padded page's content edge reported the padding cell as free. The recorder now keeps each node's horizontal padding in cells (`CellFact.PaddingColumns`, mapped as the arrangement maps it: at most one column a side on a pixel-authored tree) and the room ends at the content edge. pilot's 101-column docked pages (a page of 63 columns) cut their header lines there.
-- Tests: `CellWireframeTests.LabelCutAtItsContainersPaddingIsNotCutWithRoom`, and `LabelCutShortOfItsContainersPaddingIsStillCutWithRoom` for the room before it.
+- Fix (pilot #1215): the wireframe's CutWithRoom no longer counts a container's own padding as room. It measured the room to a cut line's right up to its container's outer edge, padding included, so a line cut at a padded page's content edge reported the padding cell as free. The recorder now keeps each node's horizontal padding in cells (`CellFact.PaddingColumns`, mapped as the arrangement maps it: at most one column a side on a pixel-authored tree) and the room ends at the content edge. A declared right border column is subtracted too (`CellFact.BorderColumns`). pilot's 101-column docked pages (a page of 63 columns) cut their header lines there.
+- Tests: `CellWireframeTests.LabelCutAtItsContainersPaddingIsNotCutWithRoom`, and `LabelCutShortOfItsContainersPaddingIsStillCutWithRoom` for the room before it, and `LabelCutAtItsContainersRightBorderIsNotCutWithRoom`. Known limit: padding is recorded through the per-arrangement `IsPixelAuthored` guess, so a pixel tree with no Fixed extent arranged under its design units records the raw padding and the rule goes quiet there (a missed finding, never a false one).
 
 ## 5.42
 

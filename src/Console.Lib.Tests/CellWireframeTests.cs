@@ -414,6 +414,21 @@ public class CellWireframeTests
         var arranged = Layout.Engine.Arrange(new Layout.Node.Stack([page]), new Rect<int>(0, 0, 20, 4), CellMeasureContext.PixelAuthored);
         var result = CellWireframe.CheckCells(RecordCells(arranged));
 
+        // Guards the pixel path itself: a wrong IsPixelAuthored guess would also pass the finding check below.
+        RecordCells(arranged).Facts.ShouldContain(f => f.PaddingColumns == 1);
+        result.CellFindings.ShouldNotContain(f => f.Rule == CellWireframeRules.CutWithRoom, CellWireframe.Describe(result));
+    }
+
+    [Fact]
+    public void LabelCutAtItsContainersRightBorderIsNotCutWithRoom()
+    {
+        var label = new Layout.Node.Leaf(new Layout.Content.Text(new string('x', 40), 12f)) { Width = Layout.Sizing.Star(), Height = Layout.Sizing.Fixed(1) };
+        var box = new Layout.Node.Stack([label]) { Width = Layout.Sizing.Star(), Height = Layout.Sizing.Star() }.Border(new RGBAColor32(0xff, 0, 0, 0xff));
+        var arranged = Layout.Engine.Arrange(new Layout.Node.Stack([box]), new Rect<int>(0, 0, 20, 5), CellMeasureContext.CellAuthored);
+        var frame = RecordCells(arranged);
+        var result = CellWireframe.CheckCells(frame);
+
+        frame.Facts.ShouldContain(f => f.BorderColumns == 1);
         result.CellFindings.ShouldNotContain(f => f.Rule == CellWireframeRules.CutWithRoom, CellWireframe.Describe(result));
     }
 

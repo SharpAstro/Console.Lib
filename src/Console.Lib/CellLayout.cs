@@ -301,6 +301,9 @@ public static class CellLayout
                 2 * (pixel ? (int)MathF.Floor(node.PadDown / 16f) : (int)MathF.Round(node.PadDown)),
                 thinFill: nodeFilled && IsThinFill(arranged, index, pixel, rect),
                 // A side's horizontal padding in cells, as MapExtent gave it (a pixel-authored tree: at most one column a side).
+                // It rests on IsPixelAuthored, a per-arrangement guess like PaddingRows above: a pixel tree with no Fixed extent
+                // arranged under its design units reads as cell-authored and records the raw padding, which puts the room end
+                // left of the label. That is a missed finding, never a false one, and is accepted.
                 paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
 
             if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border)
@@ -308,7 +311,8 @@ public static class CellLayout
                 PaintBorder(borderCells, viewport, arrangedNode.Bounds, scrolls.Count > 0 ? scrolls.Peek().Clip : null, border, mode, under, reverse);
                 recorder?.Border(
                     (border.Sides.HasFlag(Layout.BorderSides.Top) && rect.Y == arrangedNode.Bounds.Y ? 1 : 0)
-                    + (border.Sides.HasFlag(Layout.BorderSides.Bottom) && rect.Bottom == arrangedNode.Bounds.Bottom ? 1 : 0));
+                    + (border.Sides.HasFlag(Layout.BorderSides.Bottom) && rect.Bottom == arrangedNode.Bounds.Bottom ? 1 : 0),
+                    border.Sides.HasFlag(Layout.BorderSides.Right) && rect.Right == arrangedNode.Bounds.Right ? 1 : 0);
             }
 
             if (recorder is not null && HitOf(node) is { } regionHit)
