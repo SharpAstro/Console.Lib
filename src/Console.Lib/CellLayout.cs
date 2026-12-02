@@ -951,7 +951,8 @@ public static class CellLayout
 
     // The fill focus gives the node, or null when focus does not touch it, in DIR.Lib 11.111's order: while the
     // cursor is on its hit, FocusHoverBackground when the pointer is also inside its rect, else FocusBackground (a
-    // hovered cursor row without a FocusHoverBackground keeps its focus fill); else the ring's cell fill (RingFill).
+    // hovered cursor row without a FocusHoverBackground keeps its focus fill; a disabled node, or one under a disabled ancestor,
+    // shows no hover, as in DIR.Lib's pixel painter, so it keeps its focus fill); else the ring's cell fill (RingFill).
     // DIR.Lib puts a pressed fill first, but a cell surface has no pressed state (no PressedBackground here), so none
     // is resolved. Hover and Background are Paint's own tail. Ring says which, so Paint re-inks a label only under a
     // ring. Paint and ResolveFill both read this one decision.
@@ -959,7 +960,7 @@ public static class CellLayout
     {
         if (context.Cursor is not null && context.Cursor.IsOn(n.Hit))
         {
-            if (n.FocusHoverBackground is { } focusHover && PointerIn(context, rect))
+            if (!context.AncestorDisabled && !n.IsDisabled && n.FocusHoverBackground is { } focusHover && PointerIn(context, rect))
             {
                 return (focusHover, false);
             }
