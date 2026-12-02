@@ -78,6 +78,66 @@ public class CellLayoutFocusHoverTests
     public void AHoveredCursorRowWithoutFocusHoverKeepsItsFocusFill()
         => Backgrounds(withFocusHover: false, pointerRow: CursorRow).ShouldBe([Bg, Focus, Bg]);
 
+    // Cursor on row 1, pointer on it; the row (or the stack holding the rows) is disabled as asked.
+    private static RGBAColor32 CursorRowFill(bool rowDisabled, bool ancestorDisabled)
+    {
+        var cursor = new ListCursor();
+        cursor.Open("l", CursorRow);
+        Layout.Node R(int i) => rowDisabled ? Row(i, true).Disabled("no") : Row(i, true);
+        var rows = Layout.Builder.VStack(R(0), R(1), R(2));
+        if (ancestorDisabled)
+        {
+            rows = rows.Disabled("no");
+        }
+
+        var tree = Layout.Builder.VStack(rows).ListOf(cursor, "l");
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, Width, Rows), CellMeasureContext.CellAuthored);
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(Width, Rows);
+        var viewport = new CellBufferViewport(buffer, Width, Rows, ColorMode.TrueColor);
+        var surface = new CellInputSurface(new WindowUiSettings()) { Pointer = (2f, CursorRow + 0.5f) };
+        CellLayout.Paint(viewport, arranged, surface);
+        return buffer.BackAt(1, CursorRow).Style.Background;
+    }
+
+    [Fact]
+    public void AnEnabledHoveredCursorRowPaintsFocusHover()
+        => CursorRowFill(rowDisabled: false, ancestorDisabled: false).ShouldBe(FocusHover);
+
+    [Fact]
+    public void ADisabledHoveredCursorRowDoesNotPaintFocusHover()
+        => CursorRowFill(rowDisabled: true, ancestorDisabled: false).ShouldNotBe(FocusHover);
+
+    [Fact]
+    public void AHoveredCursorRowUnderADisabledAncestorDoesNotPaintFocusHover()
+        => CursorRowFill(rowDisabled: false, ancestorDisabled: true).ShouldNotBe(FocusHover);
+
+    // A row whose only scope-giving property is FocusHoverBackground (no Hit, no HoverBackground, not selected)
+    // is still the row scope of a RevealOnRowHover child: shown with the pointer in the row, hidden elsewhere.
+    private static string RevealText(float pointerY)
+    {
+        var row = Layout.Builder.HStack(
+                Layout.Builder.Text("name", 1f).WStar(),
+                Layout.Builder.Text("[>]", 1f).RevealOnRowHover())
+            .RowH(1).WStar().BgFocusHover(FocusHover);
+        var tree = Layout.Builder.VStack(row);
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, Width, Rows), CellMeasureContext.CellAuthored);
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(Width, Rows);
+        var viewport = new CellBufferViewport(buffer, Width, Rows, ColorMode.TrueColor);
+        var surface = new CellInputSurface(new WindowUiSettings()) { Pointer = (1f, pointerY) };
+        CellLayout.Paint(viewport, arranged, surface);
+        return string.Concat(Enumerable.Range(Width - 3, 3).Select(c => buffer.BackAt(c, 0).Glyph));
+    }
+
+    [Fact]
+    public void AFocusHoverOnlyRowShowsItsRevealedChildWhilePointed()
+        => RevealText(0.5f).ShouldBe("[>]");
+
+    [Fact]
+    public void AFocusHoverOnlyRowHidesItsRevealedChildWhenThePointerIsElsewhere()
+        => RevealText(2.5f).ShouldBe("   ");
+
     [Fact]
     public void TheWireframeRecordsTheSameFillAsThePaint()
     {
