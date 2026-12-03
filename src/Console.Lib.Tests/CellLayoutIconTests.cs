@@ -40,6 +40,22 @@ public class CellLayoutIconTests
     [InlineData(Layout.IconKind.CompareOverlay, '\u2592')]
     [InlineData(Layout.IconKind.CompareSlider, '\u2194')]
     [InlineData(Layout.IconKind.CompareChanges, '\u2260')]
+    // DIR.Lib 11.115's fifteen kinds.
+    [InlineData(Layout.IconKind.Desktop, '▬')]
+    [InlineData(Layout.IconKind.Laptop, '▄')]
+    [InlineData(Layout.IconKind.Tablet, '■')]
+    [InlineData(Layout.IconKind.Phone, '▐')]
+    [InlineData(Layout.IconKind.Terminal, '»')]
+    [InlineData(Layout.IconKind.Rotate, '↨')]
+    [InlineData(Layout.IconKind.Refresh, '≈')]
+    [InlineData(Layout.IconKind.Pointer, '►')]
+    [InlineData(Layout.IconKind.Copy, '¶')]
+    [InlineData(Layout.IconKind.Help, '¿')]
+    [InlineData(Layout.IconKind.Link, '∞')]
+    [InlineData(Layout.IconKind.OpenInWindow, '╗')]
+    [InlineData(Layout.IconKind.Log, '═')]
+    [InlineData(Layout.IconKind.Canvas, '┼')]
+    [InlineData(Layout.IconKind.Night, '◘')]
     public void AnIconBecomesItsGlyph_CentredInTheArrangedRect(Layout.IconKind kind, char expected)
     {
         var buffer = new CellBuffer { ColorMode = ColorMode.Sgr16 };
@@ -76,6 +92,17 @@ public class CellLayoutIconTests
             .ToArray();
 
         unmapped.ShouldBeEmpty($"these kinds have no cell glyph: {string.Join(", ", unmapped)}");
+    }
+
+    /// <summary>The four device marks differ, and so do the pairs the pixel drawings keep apart.</summary>
+    [Fact]
+    public void TheDeviceFourAndTheNamedPairsPaintDifferentGlyphs()
+    {
+        new[] { Layout.IconKind.Desktop, Layout.IconKind.Laptop, Layout.IconKind.Tablet, Layout.IconKind.Phone }
+            .Select(GlyphOf).Distinct().Count().ShouldBe(4);
+        GlyphOf(Layout.IconKind.Refresh).ShouldNotBe(GlyphOf(Layout.IconKind.Rotate));
+        GlyphOf(Layout.IconKind.OpenInWindow).ShouldNotBe(GlyphOf(Layout.IconKind.OpenInPage));
+        GlyphOf(Layout.IconKind.Night).ShouldNotBe(GlyphOf(Layout.IconKind.ThemeDark));
     }
 
     /// <summary>Paints one icon into a 3x1 grid and reads back the glyph it became.</summary>

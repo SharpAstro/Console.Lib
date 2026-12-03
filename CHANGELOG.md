@@ -9,6 +9,20 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.45
+
+- Pins DIR.Lib and DIR.Lib.Debug at 11.115.11821 (from 11.111). No break from 11.112..11.115 beyond the fifteen
+  new `IconKind` members below.
+- `CellLayout.IconGlyph` gives each of the fifteen new kinds a glyph that Cascadia Mono, Cascadia Code, Consolas,
+  Lucida Console and Courier New all carry (character maps read 2026-12-03): Desktop U+25AC, Laptop U+2584,
+  Tablet U+25A0, Phone U+2590, Terminal U+00BB, Rotate U+21A8, Refresh U+2248, Pointer U+25BA, Copy U+00B6,
+  Help U+00BF (not `?`, the placeholder), Link U+221E, OpenInWindow U+2557, Log U+2550, Canvas U+253C,
+  Night U+25D8. The device four differ; Refresh/Rotate, OpenInWindow/OpenInPage (U+2192) and Night/ThemeDark
+  (U+25CF) are kept apart. No emoji entries.
+- Refused from DIR.Lib's `IconGlyphs.For` offers for font coverage: U+25AD, U+25AF, U+25AE, U+25A6 (Cascadia only),
+  U+21BB, U+2316, U+2398, U+2370, U+27F3, U+26AD, U+29C9, U+2630, U+2605 (none of the five). U+25AC and U+00BB kept.
+- Tests: `CellLayoutIconTests` pins each new glyph and the distinct pairs.
+
 ## 5.44
 
 - Fix: a text or icon leaf too short for its border ring draws no ring. A leaf's content is drawn in its whole rect and the border after it, so a ring on fewer rows than a top line, a content row and a bottom line was drawn over the content. DIR.Lib's icon toggle is a bordered square of the theme's button height, one row in a pixel-authored tree, so pilot-tui's For you header showed its pin and open-in-page buttons as two empty arcs (`╭──╮`). Such a leaf now keeps its glyph, its fill and its hover fill: a one-row button, as a terminal bar draws one. The rule is the content row, not a row count: a leaf taller than its ring whose content row (from the text's vertical alignment, in the scroll-clipped rect) lands on a drawn ring line, such as a 3-row Near-aligned text leaf with a Top and Bottom border, loses its whole ring, all four sides, where 5.43 drew the ring over the text; a leaf whose content row is inside its ring is drawn as before. Only a leaf is fixed: DIR.Lib's bordered stacks (`Builder.Button`, Chip, Dropdown) on one row still draw their ring with no label, because the engine insets their children by the border and leaves them no row; that needs a DIR.Lib change.

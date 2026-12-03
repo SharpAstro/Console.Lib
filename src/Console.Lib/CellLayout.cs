@@ -595,6 +595,41 @@ public static class CellLayout
             Layout.IconKind.CompareOverlay => "\u2592",
             Layout.IconKind.CompareSlider => "\u2194",
             Layout.IconKind.CompareChanges => "\u2260",
+            // The fifteen kinds DIR.Lib 11.115 adds. Each glyph is in the character maps of Cascadia Mono, Cascadia
+            // Code, Consolas, Lucida Console and Courier New ALL (read with fontTools, 2026-12-03). DIR.Lib's own
+            // IconGlyphs offers U+25AD, U+25AF, U+25AE, U+25A6, U+21BB, U+2316, U+2398, U+2370, U+27F3, U+26AD,
+            // U+29C9, U+2630 and U+2605, none of which all five carry (U+25AD/25AF/25AE/25A6 are Cascadia only, the
+            // rest are in none), so they are refused; U+25AC and U+00BB are offered and carried, and kept.
+            //
+            // The four devices are four shapes, as the pixel drawings differ them: a wide slab (monitor), a lower
+            // half (a screen above a base), a full square (a tablet) and a right-hand bar (a tall phone).
+            Layout.IconKind.Desktop => "▬",
+            Layout.IconKind.Laptop => "▄",
+            Layout.IconKind.Tablet => "■",
+            Layout.IconKind.Phone => "▐",
+            // A prompt: the double right angle quote.
+            Layout.IconKind.Terminal => "»",
+            // Rotate is the up-down arrow on its base, a turn about an axis; Refresh is the almost-equal sign, two
+            // waves that say "again", so the pair cannot be mistaken for each other.
+            Layout.IconKind.Rotate => "↨",
+            Layout.IconKind.Refresh => "≈",
+            // The pointing triangle, apart from CaretRight's U+25B6 by being the narrower U+25BA.
+            Layout.IconKind.Pointer => "►",
+            // The pilcrow, a copied paragraph; the double-bar that would say "two sheets" is Consolas-only.
+            Layout.IconKind.Copy => "¶",
+            // The inverted question mark: ASCII '?' is this switch's own placeholder, which would make Help
+            // indistinguishable from a missing glyph.
+            Layout.IconKind.Help => "¿",
+            // A chain with no end.
+            Layout.IconKind.Link => "∞",
+            // A window's top-right corner, apart from OpenInPage's arrow (U+2192).
+            Layout.IconKind.OpenInWindow => "╗",
+            // Lines of a log: the double horizontal rule.
+            Layout.IconKind.Log => "═",
+            // A drawing grid: the box-drawing cross.
+            Layout.IconKind.Canvas => "┼",
+            // The inverse bullet, a dark disc with a light core, apart from ThemeDark's solid U+25CF.
+            Layout.IconKind.Night => "◘",
             // A cell surface has no motion clock, so the turning arc is a still one: it says "working", not how fast.
             Layout.IconKind.Spinner => "\u25dc",
             // A kind with no glyph yet shows as a visible placeholder rather than an empty cell, the cell
