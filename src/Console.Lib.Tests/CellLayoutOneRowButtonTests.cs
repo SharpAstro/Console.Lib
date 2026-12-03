@@ -84,8 +84,76 @@ public class CellLayoutOneRowButtonTests
         var pinAt = arranged.Single(a => ReferenceEquals(a.Node, pin)).Bounds;
         Enumerable.Range(pinAt.X, pinAt.Width)
             .Select(c => buffer.BackAt(c, pinAt.Y).Style.Background)
-            .ShouldAllBe(bg => bg == Theme.Palette.Accent, "the pressed pin is filled across its cells, as the ring no longer covers them");
+            .ShouldAllBe(bg => bg == Theme.Palette.Accent, "the pressed pin is filled across its cells");
         Cells(buffer, pinAt).ShouldContain('♦', "the pressed pin shows its filled glyph");
+    }
+
+    // The unpressed pin is the only form with a ring and a hover fill (IconToggle adds Border and BgHover together), so it is
+    // the one that pins the claim: a ring-less leaf keeps its hover fill. Without the change the ring's glyph is on the row.
+    [Fact]
+    public void AHoveredBorderedToggleOnOneRowKeepsItsHoverFillAndDrawsNoRing()
+    {
+        var (tree, pin, _) = Header(pinned: false);
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, Width, Rows), CellMeasureContext.PixelAuthored);
+        var pinAt = arranged.Single(a => ReferenceEquals(a.Node, pin)).Bounds;
+
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(Width, Rows);
+        var surface = new CellInputSurface(new WindowUiSettings()) { Pointer = (pinAt.X + 0.5f, pinAt.Y + 0.5f) };
+        CellLayout.Paint(new CellBufferViewport(buffer, Width, Rows, ColorMode.TrueColor), arranged, surface);
+
+        Enumerable.Range(pinAt.X, pinAt.Width)
+            .Select(c => buffer.BackAt(c, pinAt.Y).Style.Background)
+            .ShouldAllBe(bg => bg == Theme.Palette.Selection, "the hovered pin is filled with the hover colour across its cells");
+        RowText(buffer, pinAt.Y).Where(c => Box.Contains(c)).ShouldBeEmpty("the ring is not drawn over the glyph");
+        Cells(buffer, pinAt).ShouldContain('◊');
+    }
+
+    private static string TwoRowTopRing(TextAlign vAlign)
+    {
+        var leaf = Layout.Builder.Text("Go", 12f, new RGBAColor32(255, 255, 255, 255), TextAlign.Near, vAlign)
+            .WFixed(48f).HFixed(32f).BorderTop(new RGBAColor32(200, 200, 200, 255));
+        var tree = new Layout.Node.Stack([leaf]);
+        var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
+        var at = arranged.Single(a => ReferenceEquals(a.Node, leaf)).Bounds;
+        at.Height.ShouldBe(2, "32 units are two rows in a pixel-authored tree");
+        return RowText(buffer, at.Y) + "|" + RowText(buffer, at.Y + 1);
+    }
+
+    // The content row is placed by alignment in the whole rect, so a Top-only ring covers it when it lands on the top line.
+    [Fact]
+    public void ATopRingOnATwoRowCenteredLeafIsDroppedAsItWouldCoverTheText()
+    {
+        var rows = TwoRowTopRing(TextAlign.Center).Split('|');
+        rows[0].ShouldContain("Go", customMessage: $"the text is on the top line: '{rows[0]}'");
+        rows[0].Where(c => Box.Contains(c)).ShouldBeEmpty("no ring over the text");
+    }
+
+    [Fact]
+    public void ATopRingOnATwoRowFarAlignedLeafKeepsItsRingAboveTheText()
+    {
+        var rows = TwoRowTopRing(TextAlign.Far).Split('|');
+        rows[0].ShouldContain('─', $"the ring is on the top line: '{rows[0]}'");
+        rows[1].ShouldContain("Go", customMessage: $"the text is on the free row: '{rows[1]}'");
+    }
+
+    // An icon whose rect straddles the viewport's right edge has one visible column: an emoji would be cut to half a surrogate.
+    [Fact]
+    public void AnEmojiIconWithOneVisibleColumnKeepsItsPlainGlyph()
+    {
+        var tree = Layout.Builder.HStack(
+            Layout.Builder.Text("", 12f).WFixed(32f).HFixed(16f),
+            Layout.Builder.Icon(Layout.IconKind.Pin, 16f).WFixed(16f).HFixed(16f));
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, Width, Rows), CellMeasureContext.PixelAuthored);
+        var icon = arranged.Single(a => a.Node is Layout.Node.Leaf { Content: Layout.Content.Icon }).Bounds;
+        icon.Width.ShouldBe(2);
+
+        var narrow = icon.X + 1;
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(narrow, Rows);
+        CellLayout.Paint(new CellBufferViewport(buffer, narrow, Rows, ColorMode.TrueColor, CellIconStyle.Emoji), arranged);
+
+        buffer.BackAt(icon.X, icon.Y).Glyph.ShouldBe('◊', "one visible column has no room for half an emoji");
     }
 
     [Fact]
