@@ -351,7 +351,7 @@ public static class CellLayout
                         IsThinFill(arranged, index, pixel, rect));
                     break;
                 case Layout.Content.Icon icon:
-                    DrawText(viewport, rect, IconGlyph(icon, rect.Width >= 2 ? icons : CellIconStyle.Plain), mode, under, null, reverse, recorder);
+                    DrawText(viewport, rect, IconGlyph(icon, VisibleColumns(viewport, rect) >= 2 ? icons : CellIconStyle.Plain), mode, under, null, reverse, recorder);
                     break;
                 case Layout.Content.TextInput field:
                     DrawTextInput(viewport, rect, field, mode, under, rounded);
@@ -364,6 +364,11 @@ public static class CellLayout
 
         FlushBorders(borderCells, viewport);
     }
+
+    /// <summary>The columns <see cref="DrawText"/> can write for a rect: its width cut to the viewport, as DrawText computes it.
+    /// An emoji needs two; with one the ellipsis would cut it to half a surrogate pair.</summary>
+    private static int VisibleColumns(ITerminalViewport viewport, Rect<int> rect)
+        => Math.Min(rect.Right, viewport.Size.Width) - Math.Max(0, rect.X);
 
     /// <summary>The directions a border cell draws toward, as flags, so a junction is the union of its arms.</summary>
     [Flags]
@@ -618,15 +623,33 @@ public static class CellLayout
     };
 
     /// <summary>
-    /// Whether a leaf's border would be drawn over its own content: a text or icon leaf whose rows leave none between its top
-    /// and bottom lines. A leaf's content is drawn in its whole rect and the border is flushed after it, so on one row the top
-    /// line WAS the content row (pilot's For you header: a pin and an open-in-page button, each declared a bordered square of
-    /// the button height, showed as two empty arcs). Such a leaf draws no border and keeps its fill and its hover fill, which
-    /// is how a terminal bar draws a one-row button.
+    /// Whether a leaf's border would be drawn over its own content: a text or icon leaf whose content row (placed by
+    /// <see cref="DrawText"/> from the text's vertical alignment in the whole arranged rect, Center for an icon) lands on a
+    /// row the border draws on (the top line with a Top side, the bottom line with a Bottom side). A leaf's content is drawn
+    /// in its whole rect and the border is flushed after it, so on one row the top line WAS the content row (pilot's For you
+    /// header: a pin and an open-in-page button, each declared a bordered square of the button height, showed as two empty
+    /// arcs). Such a leaf draws no border and keeps its fill and its hover fill, which is how a terminal bar draws a
+    /// one-row button. Decided by the content row, not by counting rows, so a Top-only ring on a two-row Center leaf (content
+    /// on the top line) is covered while a Far-aligned one (content on the free row) keeps its ring. Only a leaf is judged:
+    /// a bordered stack (DIR.Lib's Button, Chip, Dropdown) paints its ring around children it does not overlap by row.
     /// </summary>
     private static bool RingCoversContent(Layout.Node node, Rect<int> bounds, Layout.BorderSides sides)
-        => node is Layout.Node.Leaf { Content: Layout.Content.Text or Layout.Content.Icon }
-           && bounds.Height - (sides.HasFlag(Layout.BorderSides.Top) ? 1 : 0) - (sides.HasFlag(Layout.BorderSides.Bottom) ? 1 : 0) < 1;
+    {
+        if (node is not Layout.Node.Leaf { Content: Layout.Content.Text or Layout.Content.Icon } leaf || bounds.Height <= 0)
+        {
+            return false;
+        }
+
+        var vAlign = leaf.Content is Layout.Content.Text text ? text.VAlign : TextAlign.Center;
+        var row = vAlign switch
+        {
+            TextAlign.Center => bounds.Y + (bounds.Height - 1) / 2,
+            TextAlign.Far => bounds.Y + bounds.Height - 1,
+            _ => bounds.Y,
+        };
+        return (sides.HasFlag(Layout.BorderSides.Top) && row == bounds.Y)
+            || (sides.HasFlag(Layout.BorderSides.Bottom) && row == bounds.Bottom - 1);
+    }
 
     /// <summary>
     /// A text field on a character grid. Three things it does differently from the pixel renderer, each

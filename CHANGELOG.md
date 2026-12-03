@@ -13,7 +13,7 @@ changed and why.
 
 - Fix: a text or icon leaf too short for its border ring draws no ring. A leaf's content is drawn in its whole rect and the border after it, so a ring on fewer rows than a top line, a content row and a bottom line was drawn over the content. DIR.Lib's icon toggle is a bordered square of the theme's button height, one row in a pixel-authored tree, so pilot-tui's For you header showed its pin and open-in-page buttons as two empty arcs (`╭──╮`). Such a leaf now keeps its glyph, its fill and its hover fill: a one-row button, as a terminal bar draws one. A leaf with a row inside its ring is drawn as before.
 - New: `CellIconStyle` and `ITerminalViewport.IconStyle` (a default member, `Plain`), settable on `VirtualTerminal` and forwarded by `TerminalViewport`. A host that knows its terminal draws emoji two cells wide sets `Emoji`, and the kinds a person presses in a bar take their emoji: the pin (both forms) 📌, open in page ↗️ and the bell 🔔. Every other kind keeps its plain glyph, as does an icon given fewer than two columns. The default is unchanged for every consumer.
-- Tests: `CellLayoutOneRowButtonTests` (pilot's header at its 28-unit button height, plain and emoji, a pressed toggle's fill, a kind with no emoji, a one-column icon, a three-row button that keeps its ring).
+- Tests: `CellLayoutOneRowButtonTests` (pilot's header at its 28-unit button height, plain and emoji, a pressed toggle's fill, a hovered ringed toggle keeping its hover fill, a Top-only ring on a two-row leaf by alignment, a kind with no emoji, a one-column icon, an icon with one visible column at the viewport edge, a three-row button that keeps its ring).
 
 ## 5.43
 
