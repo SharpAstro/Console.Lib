@@ -165,7 +165,7 @@ public class CellLayoutOneRowButtonTests
         var pinAt = arranged.Single(a => ReferenceEquals(a.Node, pin)).Bounds;
         var allAt = arranged.Single(a => ReferenceEquals(a.Node, all)).Bounds;
         Cells(buffer, pinAt).ShouldContain("\U0001F4CC", Case.Sensitive, "the pin is the pushpin emoji, two cells wide");
-        Cells(buffer, allAt).ShouldContain("↗️", Case.Sensitive, "open in page is the north-east arrow in its emoji form");
+        Cells(buffer, allAt).ShouldContain("\u2197\uFE0F", Case.Sensitive, "open in page is the north-east arrow in its emoji form");
     }
 
     [Fact]
@@ -197,5 +197,40 @@ public class CellLayoutOneRowButtonTests
         at.Height.ShouldBe(3);
         buffer.BackAt(at.X, at.Y).Glyph.ShouldBe('╭', "a ring with a row inside it is drawn as before");
         Cells(buffer, new Rect<int>(at.X, at.Y + 1, at.Width, 1)).ShouldContain('→');
+    }
+
+    // DrawText is handed the scroll-clipped rect: a 3-row centred leaf with a top and bottom ring whose bottom row is cut off
+    // draws its text on the top line, so the ring is dropped rather than drawn over it.
+    [Fact]
+    public void AScrollCuttingTheBottomRowOfARingedCenteredLeafStillDropsTheRingOverTheText()
+    {
+        var leaf = Layout.Builder.Text("Go", 12f, new RGBAColor32(255, 255, 255, 255), TextAlign.Near, TextAlign.Center)
+            .WFixed(48f).HFixed(48f).BorderTop(new RGBAColor32(200, 200, 200, 255)).BorderBottom(new RGBAColor32(200, 200, 200, 255));
+        var scroll = new ListScrollController { Mode = ScrollBarMode.None };
+        var tree = Layout.Builder.VStack(Layout.Builder.VStack(leaf).WithScroll(scroll).H(Layout.Sizing.Fixed(32f)).WStar());
+        var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
+
+        var at = arranged.Single(a => ReferenceEquals(a.Node, leaf)).Bounds;
+        at.Height.ShouldBe(3);
+        var top = RowText(buffer, at.Y);
+        top.ShouldContain("Go", customMessage: $"the text is on the top line: '{top}'");
+        top.Where(c => Box.Contains(c)).ShouldBeEmpty("no ring over the text");
+    }
+
+    // Known limit, pinned so it is not forgotten: DIR.Lib's Button is a bordered HStack, the engine insets its children by the
+    // border (one cell a side in a pixel-authored tree), so on one row they get no room and only the ring is drawn. Only a
+    // bordered LEAF is fixed here; the stack needs the engine's inset to leave a row (DIR.Lib), not a paint rule in this repo.
+    [Fact]
+    public void AStandardButtonOnOneRowStillDrawsOnlyItsRingKnownLimit()
+    {
+        var button = Layout.Builder.Button("Save", Layout.ButtonKind.Standard, () => { }, Theme).HFixed(28f);
+        var tree = new Layout.Node.Stack([button]);
+        var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
+        var at = arranged.Single(a => ReferenceEquals(a.Node, button)).Bounds;
+
+        at.Height.ShouldBe(1);
+        var row = RowText(buffer, at.Y);
+        row.ShouldContain('╭', customMessage: $"the ring is still drawn: '{row}'");
+        row.ShouldNotContain("Save", customMessage: $"the label has no row inside the ring: '{row}'");
     }
 }
