@@ -308,7 +308,7 @@ public static class CellLayout
                 paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
 
             if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border
-                && !RingCoversContent(node, arrangedNode.Bounds, border.Sides))
+                && !RingCoversContent(node, arrangedNode.Bounds, rect, border.Sides))
             {
                 PaintBorder(borderCells, viewport, arrangedNode.Bounds, scrolls.Count > 0 ? scrolls.Peek().Clip : null, border, mode, under, reverse);
                 recorder?.Border(
@@ -617,38 +617,40 @@ public static class CellLayout
     private static string? EmojiOf(Layout.IconKind kind) => kind switch
     {
         Layout.IconKind.Pin or Layout.IconKind.PinFilled => "\U0001F4CC",
-        Layout.IconKind.OpenInPage => "↗️",
+        Layout.IconKind.OpenInPage => "\u2197\uFE0F",
         Layout.IconKind.Bell => "\U0001F514",
         _ => null,
     };
 
     /// <summary>
     /// Whether a leaf's border would be drawn over its own content: a text or icon leaf whose content row (placed by
-    /// <see cref="DrawText"/> from the text's vertical alignment in the whole arranged rect, Center for an icon) lands on a
+    /// <see cref="DrawText"/> from the text's vertical alignment in the scroll-clipped rect it is handed, Center for an icon) lands on a
     /// row the border draws on (the top line with a Top side, the bottom line with a Bottom side). A leaf's content is drawn
     /// in its whole rect and the border is flushed after it, so on one row the top line WAS the content row (pilot's For you
     /// header: a pin and an open-in-page button, each declared a bordered square of the button height, showed as two empty
     /// arcs). Such a leaf draws no border and keeps its fill and its hover fill, which is how a terminal bar draws a
     /// one-row button. Decided by the content row, not by counting rows, so a Top-only ring on a two-row Center leaf (content
     /// on the top line) is covered while a Far-aligned one (content on the free row) keeps its ring. Only a leaf is judged:
-    /// a bordered stack (DIR.Lib's Button, Chip, Dropdown) paints its ring around children it does not overlap by row.
+    /// a bordered stack (DIR.Lib's Button, Chip, Dropdown) is not, see CHANGELOG 5.44 for what one row does to it.
     /// </summary>
-    private static bool RingCoversContent(Layout.Node node, Rect<int> bounds, Layout.BorderSides sides)
+    private static bool RingCoversContent(Layout.Node node, Rect<int> bounds, Rect<int> rect, Layout.BorderSides sides)
     {
-        if (node is not Layout.Node.Leaf { Content: Layout.Content.Text or Layout.Content.Icon } leaf || bounds.Height <= 0)
+        if (node is not Layout.Node.Leaf { Content: Layout.Content.Text or Layout.Content.Icon } leaf || rect.Height <= 0)
         {
             return false;
         }
 
+        // DrawText is handed the scroll-clipped rect, so the content row is placed in that, and a ring line only
+        // covers it while it is still visible (its edge not cut off by the clip).
         var vAlign = leaf.Content is Layout.Content.Text text ? text.VAlign : TextAlign.Center;
         var row = vAlign switch
         {
-            TextAlign.Center => bounds.Y + (bounds.Height - 1) / 2,
-            TextAlign.Far => bounds.Y + bounds.Height - 1,
-            _ => bounds.Y,
+            TextAlign.Center => rect.Y + (rect.Height - 1) / 2,
+            TextAlign.Far => rect.Y + rect.Height - 1,
+            _ => rect.Y,
         };
-        return (sides.HasFlag(Layout.BorderSides.Top) && row == bounds.Y)
-            || (sides.HasFlag(Layout.BorderSides.Bottom) && row == bounds.Bottom - 1);
+        return (sides.HasFlag(Layout.BorderSides.Top) && rect.Y == bounds.Y && row == bounds.Y)
+            || (sides.HasFlag(Layout.BorderSides.Bottom) && rect.Bottom == bounds.Bottom && row == bounds.Bottom - 1);
     }
 
     /// <summary>
