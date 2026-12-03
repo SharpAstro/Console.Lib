@@ -9,6 +9,12 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.44
+
+- Fix: a text or icon leaf too short for its border ring draws no ring. A leaf's content is drawn in its whole rect and the border after it, so a ring on fewer rows than a top line, a content row and a bottom line was drawn over the content. DIR.Lib's icon toggle is a bordered square of the theme's button height, one row in a pixel-authored tree, so pilot-tui's For you header showed its pin and open-in-page buttons as two empty arcs (`╭──╮`). Such a leaf now keeps its glyph, its fill and its hover fill: a one-row button, as a terminal bar draws one. A leaf with a row inside its ring is drawn as before.
+- New: `CellIconStyle` and `ITerminalViewport.IconStyle` (a default member, `Plain`), settable on `VirtualTerminal` and forwarded by `TerminalViewport`. A host that knows its terminal draws emoji two cells wide sets `Emoji`, and the kinds a person presses in a bar take their emoji: the pin (both forms) 📌, open in page ↗️ and the bell 🔔. Every other kind keeps its plain glyph, as does an icon given fewer than two columns. The default is unchanged for every consumer.
+- Tests: `CellLayoutOneRowButtonTests` (pilot's header at its 28-unit button height, plain and emoji, a pressed toggle's fill, a kind with no emoji, a one-column icon, a three-row button that keeps its ring).
+
 ## 5.43
 
 - Fix (pilot #1215): the wireframe's CutWithRoom no longer counts a container's own padding as room. It measured the room to a cut line's right up to its container's outer edge, padding included, so a line cut at a padded page's content edge reported the padding cell as free. The recorder now keeps each node's horizontal padding in cells (`CellFact.PaddingColumns`, mapped as the arrangement maps it: at most one column a side on a pixel-authored tree) and the room ends at the content edge. The columns the arrangement reserved for a declared right border are subtracted too (`CellFact.BorderColumns`: one on a pixel-authored tree, the rounded width on a cell-authored one, recorded whatever a scroll clip shows). pilot's 101-column docked pages (a page of 63 columns) cut their header lines there.

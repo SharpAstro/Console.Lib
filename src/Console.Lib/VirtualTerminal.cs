@@ -206,6 +206,13 @@ public sealed class VirtualTerminal : IVirtualTerminal
     public ColorMode ColorMode => _fixedColorMode ?? ResolveColorMode(s_isOutputRedirected || _noConsole, s_noColor,
         _initialized && _deviceCapabilities.Contains(TerminalCapability.Color));
 
+    /// <summary>
+    /// How this terminal spells a named icon: <see cref="CellIconStyle.Plain"/> unless the host sets it. The terminal does not
+    /// guess, since whether emoji are drawn two cells wide depends on the terminal and its font, which a host knows better
+    /// (pilot-tui reads its environment the way its page bar does).
+    /// </summary>
+    public CellIconStyle IconStyle { get; set; } = CellIconStyle.Plain;
+
     internal static ColorMode ResolveColorMode(bool isOutputRedirected, bool noColor, bool hasColorCapability)
         => isOutputRedirected || noColor ? ColorMode.None
            : hasColorCapability ? ColorMode.TrueColor : ColorMode.Sgr16;
