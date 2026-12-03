@@ -217,6 +217,26 @@ public class CellLayoutOneRowButtonTests
         top.Where(c => Box.Contains(c)).ShouldBeEmpty("no ring over the text");
     }
 
+    // The one case where 5.44 removes a ring 5.43 drew: a 3-row Near-aligned leaf with a top and bottom ring puts the text
+    // on the top line, so the whole ring goes, the bottom line included.
+    [Fact]
+    public void ATopAndBottomRingOnAThreeRowNearAlignedLeafLosesItsWholeRing()
+    {
+        var leaf = Layout.Builder.Text("Go", 12f, new RGBAColor32(255, 255, 255, 255), TextAlign.Near, TextAlign.Near)
+            .WFixed(48f).HFixed(48f).BorderTop(new RGBAColor32(200, 200, 200, 255)).BorderBottom(new RGBAColor32(200, 200, 200, 255));
+        var tree = new Layout.Node.Stack([leaf]);
+        var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
+
+        var at = arranged.Single(a => ReferenceEquals(a.Node, leaf)).Bounds;
+        at.Height.ShouldBe(3);
+        var top = RowText(buffer, at.Y);
+        top.ShouldContain("Go", customMessage: $"the text is on the top line: '{top}'");
+        for (var r = 0; r < 3; r++)
+        {
+            RowText(buffer, at.Y + r).Where(c => Box.Contains(c)).ShouldBeEmpty($"no ring glyph on row {r}");
+        }
+    }
+
     // Known limit, pinned so it is not forgotten: DIR.Lib's Button is a bordered HStack, the engine insets its children by the
     // border (one cell a side in a pixel-authored tree), so on one row they get no room and only the ring is drawn. Only a
     // bordered LEAF is fixed here; the stack needs the engine's inset to leave a row (DIR.Lib), not a paint rule in this repo.
