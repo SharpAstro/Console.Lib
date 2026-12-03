@@ -75,4 +75,6 @@ public sealed class TerminalViewport(ITerminalViewport parent, int columnOffset,
     public Stream OutputStream => parent.OutputStream;
 
     public ColorMode ColorMode => parent.ColorMode;
+
+    public CellIconStyle IconStyle => parent.IconStyle;
 }

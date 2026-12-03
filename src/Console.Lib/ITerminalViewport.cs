@@ -66,6 +66,12 @@ public interface ITerminalViewport
 
     /// <summary>Color mode supported by this terminal. Defaults to SGR-16.</summary>
     ColorMode ColorMode => ColorMode.Sgr16;
+
+    /// <summary>
+    /// How this terminal spells a named icon. Defaults to <see cref="CellIconStyle.Plain"/>; a host that knows its terminal
+    /// draws emoji two cells wide may choose <see cref="CellIconStyle.Emoji"/> (<see cref="VirtualTerminal.IconStyle"/>).
+    /// </summary>
+    CellIconStyle IconStyle => CellIconStyle.Plain;
 }
 
 public static class TerminalViewportExtensions

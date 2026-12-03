@@ -153,6 +153,7 @@ public static class CellLayout
     {
         var declared = new Stack<(int Depth, ListCursor Cursor)>();
         var mode = viewport.ColorMode;
+        var icons = viewport.IconStyle;
 
         // The background each node is painted OVER, resolved from the tree. Text is drawn foreground-only so
         // the fill underneath shows through, which on a live terminal just works: the fill's own SGR is still
@@ -306,7 +307,8 @@ public static class CellLayout
                 // left of the label. That is a missed finding, never a false one, and is accepted.
                 paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
 
-            if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border)
+            if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border
+                && !RingCoversContent(node, arrangedNode.Bounds, border.Sides))
             {
                 PaintBorder(borderCells, viewport, arrangedNode.Bounds, scrolls.Count > 0 ? scrolls.Peek().Clip : null, border, mode, under, reverse);
                 recorder?.Border(
@@ -349,7 +351,7 @@ public static class CellLayout
                         IsThinFill(arranged, index, pixel, rect));
                     break;
                 case Layout.Content.Icon icon:
-                    DrawText(viewport, rect, IconGlyph(icon), mode, under, null, reverse, recorder);
+                    DrawText(viewport, rect, IconGlyph(icon, rect.Width >= 2 ? icons : CellIconStyle.Plain), mode, under, null, reverse, recorder);
                     break;
                 case Layout.Content.TextInput field:
                     DrawTextInput(viewport, rect, field, mode, under, rounded);
@@ -493,8 +495,8 @@ public static class CellLayout
     /// with the same three-way distinction: empty, half, full.
     /// </para>
     /// </summary>
-    private static Layout.Content.Text IconGlyph(Layout.Content.Icon icon) =>
-        new(icon.Kind switch
+    private static Layout.Content.Text IconGlyph(Layout.Content.Icon icon, CellIconStyle style) =>
+        new((style == CellIconStyle.Emoji ? EmojiOf(icon.Kind) : null) ?? icon.Kind switch
         {
             // Quadrant upper-right + lower-left: a 2x2 of filled squares at one cell.
             Layout.IconKind.Grid => "\u259E",
@@ -599,6 +601,32 @@ public static class CellLayout
             HAlign = TextAlign.Center,
             VAlign = TextAlign.Center,
         };
+
+    /// <summary>
+    /// A kind's emoji under <see cref="CellIconStyle.Emoji"/>, or null to keep its plain glyph. Only the marks a person presses
+    /// in a bar have one, each two cells wide as the icon's room is (a 16-unit icon is two columns): the pin, whose on and off a
+    /// toggle shows by its fill rather than by the mark, open in page, and the bell. The severities, the carets and the rest keep
+    /// their plain glyphs, which take the palette's ink where an emoji would draw its own colours over a meaning the colour
+    /// carries. Each is written as escapes; U+FE0F asks for the emoji form of a character that has a text form too.
+    /// </summary>
+    private static string? EmojiOf(Layout.IconKind kind) => kind switch
+    {
+        Layout.IconKind.Pin or Layout.IconKind.PinFilled => "\U0001F4CC",
+        Layout.IconKind.OpenInPage => "↗️",
+        Layout.IconKind.Bell => "\U0001F514",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether a leaf's border would be drawn over its own content: a text or icon leaf whose rows leave none between its top
+    /// and bottom lines. A leaf's content is drawn in its whole rect and the border is flushed after it, so on one row the top
+    /// line WAS the content row (pilot's For you header: a pin and an open-in-page button, each declared a bordered square of
+    /// the button height, showed as two empty arcs). Such a leaf draws no border and keeps its fill and its hover fill, which
+    /// is how a terminal bar draws a one-row button.
+    /// </summary>
+    private static bool RingCoversContent(Layout.Node node, Rect<int> bounds, Layout.BorderSides sides)
+        => node is Layout.Node.Leaf { Content: Layout.Content.Text or Layout.Content.Icon }
+           && bounds.Height - (sides.HasFlag(Layout.BorderSides.Top) ? 1 : 0) - (sides.HasFlag(Layout.BorderSides.Bottom) ? 1 : 0) < 1;
 
     /// <summary>
     /// A text field on a character grid. Three things it does differently from the pixel renderer, each

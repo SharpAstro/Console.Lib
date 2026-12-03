@@ -14,7 +14,7 @@ namespace Console.Lib.Tests;
 /// </para>
 /// </summary>
 internal sealed class CellBufferViewport(
-    CellBuffer buffer, int width, int height, ColorMode mode = ColorMode.Sgr16) : ITerminalViewport
+    CellBuffer buffer, int width, int height, ColorMode mode = ColorMode.Sgr16, CellIconStyle icons = CellIconStyle.Plain) : ITerminalViewport
 {
     public (int Column, int Row) Offset => (0, 0);
 
@@ -23,6 +23,8 @@ internal sealed class CellBufferViewport(
     public TermCell CellSize => new(10, 20);
 
     public ColorMode ColorMode => mode;
+
+    public CellIconStyle IconStyle => icons;
 
     public void SetCursorPosition(int left, int top) => buffer.MoveTo(left, top);
 
