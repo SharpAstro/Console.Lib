@@ -9,6 +9,14 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.46
+
+- Pins DIR.Lib and DIR.Lib.Debug at 11.118.12191 (from 11.115). No break from 11.116..11.118.
+- Fix: a one-row `Builder.Button` (or off `Builder.Chip`, or any bordered stack) draws its label, fill and hover fill, and no ring, closing the limit 5.44 named. DIR.Lib 11.118 gives a border its rect cannot hold around one cell back to the children on a cell grid and marks the node `ArrangedNode.BorderDropped`; `CellLayout` draws no ring for such a node. A button given three rows keeps its ring.
+- `CellMeasureContext.IsCellGrid` is true, so the engine takes a node's `CellForm` on a terminal: `Builder.Segmented` now draws its one-row cell form (DIR.Lib 11.116, SharpAstro/DIR.Lib#299 and #301) instead of a track the cells cannot hold, and the border give-back above applies.
+- `CellLayout.IconGlyph` gives DIR.Lib 11.116's two new kinds a glyph all five faces (Cascadia Mono, Cascadia Code, Consolas, Lucida Console, Courier New) carry, read from the fonts 2026-12-05: InPlay U+203A (apart from Pointer U+25BA and CaretRight U+25B6), Everything U+2211 (apart from List U+2261).
+- Tests: `CellLayoutOneRowButtonTests`: `AStandardButtonOnOneRowStillDrawsOnlyItsRingKnownLimit` flipped to `AStandardButtonOnOneRowDrawsItsLabelAndNoRing`, and a three-row button that keeps its ring.
+
 ## 5.45
 
 - Pins DIR.Lib and DIR.Lib.Debug at 11.115.11821 (from 11.111). No break from 11.112..11.115 beyond the fifteen

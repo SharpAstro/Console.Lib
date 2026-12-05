@@ -103,6 +103,9 @@ public class CellLayoutIconTests
         GlyphOf(Layout.IconKind.Refresh).ShouldNotBe(GlyphOf(Layout.IconKind.Rotate));
         GlyphOf(Layout.IconKind.OpenInWindow).ShouldNotBe(GlyphOf(Layout.IconKind.OpenInPage));
         GlyphOf(Layout.IconKind.Night).ShouldNotBe(GlyphOf(Layout.IconKind.ThemeDark));
+        GlyphOf(Layout.IconKind.InPlay).ShouldNotBe(GlyphOf(Layout.IconKind.Pointer));
+        GlyphOf(Layout.IconKind.InPlay).ShouldNotBe(GlyphOf(Layout.IconKind.CaretRight));
+        GlyphOf(Layout.IconKind.Everything).ShouldNotBe(GlyphOf(Layout.IconKind.List));
     }
 
     /// <summary>Paints one icon into a 3x1 grid and reads back the glyph it became.</summary>
