@@ -34,6 +34,7 @@ namespace Console.Lib;
 /// mid-sequence.
 /// </para>
 /// </summary>
+[Obsolete("Superseded by DIR.Lib's TextEditorState, drawn by TextArea.Editor: the editor the pixel surface draws, on a piece-tree TextBuffer with undo (SharpAstro/DIR.Lib#270).")]
 public sealed class TextAreaState
 {
     private readonly GapBuffer _buf;

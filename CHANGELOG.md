@@ -9,6 +9,21 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.47
+
+Additive. SharpAstro/DIR.Lib#270 part 5: one editor for pixels and cells.
+
+- Pins DIR.Lib and DIR.Lib.Debug at 11.119.12211 (from 11.118): the piece-tree `TextBuffer` under `TextEditorState`.
+- New `TextArea.Editor`: the widget draws and edits DIR.Lib's `TextEditorState`, the state `TextEditorRenderer` draws in a window, so a document is one state in a window and in a terminal and a consumer needs no GUI-or-TUI branch.
+  - Only the rows on show are read from the buffer, so a long document costs a screenful a frame.
+  - Keys go through the editor's own handling: Shift extends a selection, Ctrl+Backspace deletes a word, Ctrl+Z and Ctrl+Y undo and redo, Ctrl+A selects all, and Tab is still four spaces.
+  - A press places the caret and a drag with the primary button held selects.
+  - A selection is drawn in reverse video, with a reversed space where it runs past a line break.
+  - The block caret and the caret mode (`Caret`) work as for a `TextAreaState`, with the same cell accounting (a tab is four cells, a surrogate pair one).
+  - Rows are logical lines, not soft-wrapped. `Editor` wins over `State` when both are set.
+- `TextAreaState` is `[Obsolete]`, superseded by `TextArea.Editor`. It still works, and `TextArea` still draws it; a major release removes it. LALR.CC's TUI is its one consumer and moves to the editor in its own change.
+- Tests: `TextAreaEditorTests` cover the gutter and the caret cell, a selection over a line break, keys (typing, Enter, Tab, undo, redo, Shift selection, Backspace over a selection), a press and a drag, the caret mode past a tab, the screenful around the caret in a 100 thousand line document, and the editor winning over a state.
+
 ## 5.46
 
 - Pins DIR.Lib and DIR.Lib.Debug at 11.118.12191 (from 11.115). No break from 11.116..11.118.

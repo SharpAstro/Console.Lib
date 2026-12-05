@@ -4,7 +4,9 @@ using DIR.Lib;
 namespace Console.Lib;
 
 /// <summary>
-/// Multi-line text editor widget. Renders a <see cref="TextAreaState"/> into a
+/// Multi-line text editor widget. Renders DIR.Lib's <see cref="TextEditorState"/> (<see cref="Editor"/>), the same
+/// state the pixel surface's editor draws, so one document is one state in a window and in a terminal; or, as before,
+/// a <see cref="TextAreaState"/> (<see cref="State"/>, superseded) into a
 /// terminal viewport with a reverse-video block cursor and follow-the-cursor
 /// scrolling — or, opted in via <see cref="Caret"/>, with the terminal's REAL
 /// cursor parked at the insertion point (the thin blinking bar of a modern
@@ -63,6 +65,7 @@ namespace Console.Lib;
 /// normalise tabs on load if exact alignment matters.
 /// </para>
 /// </summary>
+#pragma warning disable CS0618 // TextAreaState is superseded by Editor; this widget still draws it for existing hosts.
 public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
 {
     private VtStyle _style = new(SgrColor.White, SgrColor.Black);
@@ -71,8 +74,21 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     private int _scrollLine;
     private CaretStyle? _caret;
 
-    /// <summary>The text-area state (cursor + buffer) this widget renders. Null until the caller assigns one.</summary>
+    /// <summary>
+    /// The text-area state (cursor + buffer) this widget renders. Null until the caller assigns one. Superseded by
+    /// <see cref="Editor"/>, which wins when both are set.
+    /// </summary>
     public TextAreaState? State { get; set; }
+
+    /// <summary>
+    /// The editor this widget draws and edits: DIR.Lib's <see cref="TextEditorState"/>, whose text is a
+    /// <see cref="TextBuffer"/>, the state <c>TextEditorRenderer</c> draws in pixels. Only the rows on show are read
+    /// from the buffer, so a long document costs a screenful a frame. Indices are the editor's own (UTF-16, steps are
+    /// graphemes); keys go through its key handling, so Shift extends a selection, Ctrl+Z and Ctrl+Y undo and redo, and a
+    /// drag selects. Lines are not soft-wrapped here: a row is a logical line, clipped at the viewport's width.
+    /// Wins over <see cref="State"/> when both are set.
+    /// </summary>
+    public TextEditorState? Editor { get; set; }
 
     /// <summary>Sets the body style (text fg/bg).</summary>
     public TextArea Style(VtStyle style) { _style = style; return this; }
@@ -101,6 +117,12 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     /// <inheritdoc/>
     public override void Render()
     {
+        if (Editor is not null)
+        {
+            RenderEditor(Editor);
+            return;
+        }
+
         if (State is null) return;
         var (width, height) = Viewport.Size;
         if (width <= 0 || height <= 0) return;
@@ -273,6 +295,7 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     /// </summary>
     public bool HandleKey(ConsoleKey key, ConsoleModifiers mods)
     {
+        if (Editor is not null) return HandleEditorKey(Editor, key, mods);
         if (State is null) return false;
         var ctrl = (mods & ConsoleModifiers.Control) != 0;
         var pageRows = Math.Max(1, VisibleRows - 1);
@@ -309,6 +332,7 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     /// </summary>
     public bool HandleMouse(MouseEvent m)
     {
+        if (Editor is not null) return HandleEditorMouse(Editor, m);
         if (State is null) return false;
         // Press only — drag selection, double-click word-select, etc. are
         // future work; for now click-to-position is the whole contract.
@@ -458,9 +482,208 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     /// </summary>
     public bool HandleChar(ConsoleInputEvent ev)
     {
-        if (State is null) return false;
         // Ctrl/Alt held → it's a hotkey, not text.
         if ((ev.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) != 0) return false;
+        if (Editor is not null)
+        {
+            if (ev.KeyChar is not { } typed) return false;
+            Editor.InsertText(typed.ToString());
+            return true;
+        }
+
+        if (State is null) return false;
         return ev.KeyChar is { } rune && State.InsertRune(rune);
     }
+
+    // ---- The editor (DIR.Lib's TextEditorState) ---------------------------------------------------
+
+    private int GutterWidth(int lineCount) => _showGutter ? Math.Max(4, lineCount.ToString().Length + 1) : 0;
+
+    private void RenderEditor(TextEditorState editor)
+    {
+        var (width, height) = Viewport.Size;
+        if (width <= 0 || height <= 0) return;
+
+        var buffer = editor.Buffer;
+        var lineCount = buffer.LineCount;
+        var caret = Math.Clamp(editor.CursorPos, 0, buffer.Length);
+        var caretLine = buffer.LineOf(caret);
+
+        // Follow-the-cursor scroll, as for a TextAreaState.
+        if (caretLine < _scrollLine) _scrollLine = caretLine;
+        else if (caretLine >= _scrollLine + height) _scrollLine = caretLine - height + 1;
+        _scrollLine = Math.Clamp(_scrollLine, 0, Math.Max(0, lineCount - height));
+
+        var colorMode = Viewport.ColorMode;
+        var fillStyle = _style.Apply(colorMode);
+        var gutterStyle = _gutterStyle.Apply(colorMode);
+        var gutterWidth = GutterWidth(lineCount);
+        var contentWidth = Math.Max(0, width - gutterWidth);
+        var (selStart, selEnd) = editor.HasSelection
+            ? (Math.Clamp(editor.SelectionStart, 0, buffer.Length), Math.Clamp(editor.SelectionEnd, 0, buffer.Length))
+            : (-1, -1);
+
+        for (var row = 0; row < height; row++)
+        {
+            if (!TrySetCursorPosition(Viewport, 0, row)) return;
+
+            var sb = new StringBuilder(width + 32);
+            var lineIdx = _scrollLine + row;
+            if (lineIdx < lineCount)
+            {
+                if (_showGutter)
+                {
+                    var s = (lineIdx + 1).ToString();
+                    sb.Append(gutterStyle).Append(' ', gutterWidth - 1 - s.Length).Append(s).Append(' ').Append(VtStyle.Reset);
+                }
+
+                var lineStart = buffer.LineStart(lineIdx);
+                var caretChar = lineIdx == caretLine && selStart < 0 && _caret is null ? caret - lineStart : -1;
+                sb.Append(fillStyle);
+                AppendEditorLine(sb, buffer.GetLine(lineIdx), lineStart, caretChar, selStart, selEnd, contentWidth);
+                sb.Append(VtStyle.Reset);
+            }
+            else
+            {
+                if (_showGutter)
+                {
+                    sb.Append(gutterStyle).Append('~').Append(' ', gutterWidth - 1).Append(VtStyle.Reset);
+                }
+
+                sb.Append(fillStyle).Append(' ', contentWidth).Append(VtStyle.Reset);
+            }
+
+            Viewport.Write(sb.ToString());
+        }
+
+        if (_caret is { } caretStyle)
+        {
+            var cells = CharOffsetToCellOffset(buffer.GetLine(caretLine), caret - buffer.LineStart(caretLine));
+            if (cells < contentWidth)
+            {
+                Viewport.SetCaret(gutterWidth + cells, caretLine - _scrollLine, caretStyle);
+            }
+            else
+            {
+                Viewport.HideCaret();
+            }
+        }
+    }
+
+    /// <summary>
+    /// One logical line: the selected part (and the painted caret cell, <paramref name="caretChar"/> >= 0) in reverse
+    /// video, a reversed space after the text where the selection runs on past the line break, clipped and padded to
+    /// <paramref name="contentWidth"/>.
+    /// </summary>
+    private static void AppendEditorLine(StringBuilder sb, string text, int lineStart, int caretChar, int selStart, int selEnd, int contentWidth)
+    {
+        if (contentWidth <= 0) return;
+        bool Reversed(int i) => (selStart >= 0 && lineStart + i >= selStart && lineStart + i < selEnd) || i == caretChar;
+
+        var written = 0;
+        var i = 0;
+        while (i < text.Length && written < contentWidth)
+        {
+            var reversed = Reversed(i);
+            var j = i + 1;
+            while (j < text.Length && j - i < contentWidth - written && Reversed(j) == reversed) j++;
+            if (reversed) sb.Append(VtStyle.ReverseOn);
+            sb.Append(text.AsSpan(i, j - i));
+            if (reversed) sb.Append(VtStyle.ReverseOff);
+            written += j - i;
+            i = j;
+        }
+
+        var lineEnd = lineStart + text.Length;
+        var breakSelected = selStart >= 0 && selStart <= lineEnd && selEnd > lineEnd;
+        if (written < contentWidth && (caretChar == text.Length || breakSelected))
+        {
+            sb.Append(VtStyle.ReverseOn).Append(' ').Append(VtStyle.ReverseOff);
+            written++;
+        }
+
+        if (written < contentWidth) sb.Append(' ', contentWidth - written);
+    }
+
+    private bool HandleEditorKey(TextEditorState editor, ConsoleKey key, ConsoleModifiers mods)
+    {
+        var ctrl = (mods & ConsoleModifiers.Control) != 0;
+        var shift = (mods & ConsoleModifiers.Shift) != 0;
+        var before = (editor.Buffer.Version, editor.CursorPos, editor.SelectionAnchor);
+        editor.PageLines = Math.Max(1, VisibleRows - 1);
+
+        if (key == ConsoleKey.Tab)
+        {
+            editor.InsertText("    ");          // soft tab, as for a TextAreaState
+            return true;
+        }
+
+        TextInputKey? textKey = key switch
+        {
+            ConsoleKey.LeftArrow  => ctrl ? TextInputKey.WordLeft : TextInputKey.Left,
+            ConsoleKey.RightArrow => ctrl ? TextInputKey.WordRight : TextInputKey.Right,
+            ConsoleKey.UpArrow    => TextInputKey.Up,
+            ConsoleKey.DownArrow  => TextInputKey.Down,
+            ConsoleKey.Home       => ctrl ? TextInputKey.DocumentStart : TextInputKey.Home,
+            ConsoleKey.End        => ctrl ? TextInputKey.DocumentEnd : TextInputKey.End,
+            ConsoleKey.PageUp     => TextInputKey.PageUp,
+            ConsoleKey.PageDown   => TextInputKey.PageDown,
+            ConsoleKey.Backspace  => ctrl ? TextInputKey.WordBackspace : TextInputKey.Backspace,
+            ConsoleKey.Delete     => TextInputKey.Delete,
+            ConsoleKey.Enter      => TextInputKey.Enter,
+            ConsoleKey.Z when ctrl => shift ? TextInputKey.Redo : TextInputKey.Undo,
+            ConsoleKey.Y when ctrl => TextInputKey.Redo,
+            ConsoleKey.A when ctrl => TextInputKey.SelectAll,
+            _ => null,
+        };
+
+        if (textKey is not { } k) return false;
+        editor.HandleKey(k, extend: shift);
+        return (editor.Buffer.Version, editor.CursorPos, editor.SelectionAnchor) != before;
+    }
+
+    private bool HandleEditorMouse(TextEditorState editor, MouseEvent m)
+    {
+        // A press places the caret; a drag with the primary button held extends the selection from it.
+        if (m.IsRelease || m.Button != 0) return false;
+        if (HitTest(m.X, m.Y) is not (var col, var row)) return false;
+
+        var buffer = editor.Buffer;
+        var line = Math.Clamp(_scrollLine + Math.Max(0, row), 0, buffer.LineCount - 1);
+        var contentCol = Math.Max(0, col - GutterWidth(buffer.LineCount));
+        var index = buffer.LineStart(line) + CellOffsetToCharOffset(buffer.GetLine(line), contentCol);
+        var before = (editor.CursorPos, editor.SelectionAnchor);
+        editor.MoveCaretTo(index, extend: m.IsMotion);
+        return (editor.CursorPos, editor.SelectionAnchor) != before;
+    }
+
+    /// <summary>A char offset in a line to its cell, with the click mapping's accounting: a tab is <see cref="TabWidth"/> cells, a surrogate pair one.</summary>
+    private static int CharOffsetToCellOffset(string lineText, int charOffset)
+    {
+        var cells = 0;
+        for (var i = 0; i < Math.Min(charOffset, lineText.Length); i++)
+        {
+            if (lineText[i] == '\t') cells += TabWidth;
+            else if (char.IsHighSurrogate(lineText[i]) && i + 1 < lineText.Length && char.IsLowSurrogate(lineText[i + 1])) { cells++; i++; }
+            else cells++;
+        }
+
+        return cells;
+    }
+
+    /// <summary>A cell in a line to the char offset a click there means: <see cref="CharOffsetToCellOffset"/> the other way.</summary>
+    private static int CellOffsetToCharOffset(string lineText, int cellOffset)
+    {
+        var cells = 0;
+        for (var i = 0; i < lineText.Length; i++)
+        {
+            if (cells >= cellOffset) return i;
+            if (lineText[i] == '\t') cells += TabWidth;
+            else if (char.IsHighSurrogate(lineText[i]) && i + 1 < lineText.Length && char.IsLowSurrogate(lineText[i + 1])) { cells++; i++; }
+            else cells++;
+        }
+
+        return lineText.Length;
+    }
 }
+#pragma warning restore CS0618

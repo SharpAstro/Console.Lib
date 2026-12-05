@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // pins the superseded TextAreaState, which stays until a major removes it
 using System.Text;
 using Console.Lib;
 using Shouldly;
