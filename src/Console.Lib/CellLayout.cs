@@ -91,6 +91,14 @@ public sealed class CellMeasureContext(float designUnitsPerColumn = 1f, float de
     public int ToSurfaceX(float designUnits) => (int)MathF.Round(designUnits / designUnitsPerColumn);
 
     public int ToSurfaceY(float designUnits) => (int)MathF.Round(designUnits / designUnitsPerRow);
+
+    /// <summary>
+    /// A character-cell grid, always: the engine then takes a node's <see cref="Layout.Node.CellForm"/> (a
+    /// segmented control's one-row segments, DIR.Lib 11.116) and gives back the border of a node whose rows cannot
+    /// hold its ring around one line (a one-row Button or Chip, DIR.Lib 11.118), marking it
+    /// <see cref="Layout.ArrangedNode{T}.BorderDropped"/> so <see cref="CellLayout"/> draws no ring for it.
+    /// </summary>
+    public bool IsCellGrid => true;
 }
 
 /// <summary>
@@ -308,6 +316,7 @@ public static class CellLayout
                 paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
 
             if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border
+                && !arrangedNode.BorderDropped
                 && !RingCoversContent(node, arrangedNode.Bounds, rect, border.Sides))
             {
                 PaintBorder(borderCells, viewport, arrangedNode.Bounds, scrolls.Count > 0 ? scrolls.Peek().Clip : null, border, mode, under, reverse);
@@ -630,6 +639,11 @@ public static class CellLayout
             Layout.IconKind.Canvas => "┼",
             // The inverse bullet, a dark disc with a light core, apart from ThemeDark's solid U+25CF.
             Layout.IconKind.Night => "◘",
+            // In play (a play triangle in pixels): the single right guillemet, "going on", apart from Pointer's U+25BA
+            // and CaretRight's U+25B6.
+            Layout.IconKind.InPlay => "›",
+            // Everything (a stack of layers in pixels): the n-ary sum, "all of it", apart from List's U+2261.
+            Layout.IconKind.Everything => "∑",
             // A cell surface has no motion clock, so the turning arc is a still one: it says "working", not how fast.
             Layout.IconKind.Spinner => "\u25dc",
             // A kind with no glyph yet shows as a visible placeholder rather than an empty cell, the cell
@@ -666,7 +680,9 @@ public static class CellLayout
     /// arcs). Such a leaf draws no border and keeps its fill and its hover fill, which is how a terminal bar draws a
     /// one-row button. Decided by the content row, not by counting rows, so a Top-only ring on a two-row Center leaf (content
     /// on the top line) is covered while a Far-aligned one (content on the free row) keeps its ring. Only a leaf is judged:
-    /// a bordered stack (DIR.Lib's Button, Chip, Dropdown) is not, see CHANGELOG 5.44 for what one row does to it.
+    /// a bordered stack (DIR.Lib's Button, Chip, Dropdown) arranged its children before this painter sees them, so its
+    /// one-row case is the engine's: it gives the ring's rows to the children and marks the node
+    /// <see cref="Layout.ArrangedNode{T}.BorderDropped"/> (DIR.Lib 11.118), and Paint draws no ring for it.
     /// </summary>
     private static bool RingCoversContent(Layout.Node node, Rect<int> bounds, Rect<int> rect, Layout.BorderSides sides)
     {

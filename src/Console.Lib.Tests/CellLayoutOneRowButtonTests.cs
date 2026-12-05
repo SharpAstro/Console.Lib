@@ -237,20 +237,36 @@ public class CellLayoutOneRowButtonTests
         }
     }
 
-    // Known limit, pinned so it is not forgotten: DIR.Lib's Button is a bordered HStack, the engine insets its children by the
-    // border (one cell a side in a pixel-authored tree), so on one row they get no room and only the ring is drawn. Only a
-    // bordered LEAF is fixed here; the stack needs the engine's inset to leave a row (DIR.Lib), not a paint rule in this repo.
+    // DIR.Lib's Button is a bordered HStack. On one row the engine (11.118, on a cell grid) gives the ring's rows back to its
+    // children and marks the button BorderDropped, so the label has the row and no ring is drawn: the leaf rule's outcome.
     [Fact]
-    public void AStandardButtonOnOneRowStillDrawsOnlyItsRingKnownLimit()
+    public void AStandardButtonOnOneRowDrawsItsLabelAndNoRing()
     {
         var button = Layout.Builder.Button("Save", Layout.ButtonKind.Standard, () => { }, Theme).HFixed(28f);
         var tree = new Layout.Node.Stack([button]);
         var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
-        var at = arranged.Single(a => ReferenceEquals(a.Node, button)).Bounds;
+        var at = arranged.Single(a => ReferenceEquals(a.Node, button));
 
-        at.Height.ShouldBe(1);
-        var row = RowText(buffer, at.Y);
-        row.ShouldContain('╭', customMessage: $"the ring is still drawn: '{row}'");
-        row.ShouldNotContain("Save", customMessage: $"the label has no row inside the ring: '{row}'");
+        at.Bounds.Height.ShouldBe(1);
+        at.BorderDropped.ShouldBeTrue();
+        var row = RowText(buffer, at.Bounds.Y);
+        row.ShouldContain("Save", customMessage: $"the label has the row: '{row}'");
+        row.Where(c => Box.Contains(c)).ShouldBeEmpty($"no ring glyph on the row: '{row}'");
+    }
+
+    // A button given the rows for its ring keeps it: the give-back is only for rows that cannot hold one.
+    [Fact]
+    public void AStandardButtonOnThreeRowsKeepsItsRingAroundItsLabel()
+    {
+        var button = Layout.Builder.Button("Save", Layout.ButtonKind.Standard, () => { }, Theme).HFixed(48f);
+        var tree = new Layout.Node.Stack([button]);
+        var (buffer, arranged) = Paint(tree, CellIconStyle.Plain);
+        var at = arranged.Single(a => ReferenceEquals(a.Node, button));
+
+        at.Bounds.Height.ShouldBe(3);
+        at.BorderDropped.ShouldBeFalse();
+        RowText(buffer, at.Bounds.Y).ShouldContain('╭');
+        RowText(buffer, at.Bounds.Y + 1).ShouldContain("Save");
+        RowText(buffer, at.Bounds.Y + 2).ShouldContain('╰');
     }
 }
