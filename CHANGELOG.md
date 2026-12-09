@@ -9,6 +9,13 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.48
+
+Additive. SharpAstro/DIR.Lib#406 (DIR406): no CopyReserve column on a cell grid, and `IsHoverRow` counts as a row scope.
+
+- Pins DIR.Lib and DIR.Lib.Debug at 11.138.14491 (from 11.119.12211).
+- `CellLayout.HiddenByReveal` pushes a row scope for a node with DIR.Lib 11.137's `Node.IsHoverRow`, as DIR.Lib's `LayoutDamage` and `PixelWidgetBase` do: a `RevealOnRowHover` child of an `HStack(...).HoverRow()` paints and presses only while the pointer is anywhere inside that container. Paint, Declare and HitTest follow, as they share the rule.
+
 ## 5.47
 
 Additive. SharpAstro/DIR.Lib#270 part 5: one editor for pixels and cells.
