@@ -15,6 +15,7 @@ Additive. SharpAstro/DIR.Lib#406 (DIR406): no CopyReserve column on a cell grid,
 
 - Pins DIR.Lib and DIR.Lib.Debug at 11.138.14491 (from 11.119.12211).
 - `CellLayout.HiddenByReveal` pushes a row scope for a node with DIR.Lib 11.137's `Node.IsHoverRow`, as DIR.Lib's `LayoutDamage` and `PixelWidgetBase` do: a `RevealOnRowHover` child of an `HStack(...).HoverRow()` paints and presses only while the pointer is anywhere inside that container. Paint, Declare and HitTest follow, as they share the rule.
+- A terminal draws no Copy marker (closes #125): a Markdown code block built by `Builder.Markdown` with `MarkdownStyle.OnCopy` set keeps its full width on the cell surface, cuts a long line at the same column as with `OnCopy` null, and no cell hit-tests to a `markdown-copy` button, at rest or hovered. Pinned by `CellLayoutMarkdownCopyTests`.
 
 ## 5.47
 
