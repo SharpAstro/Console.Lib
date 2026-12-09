@@ -95,7 +95,8 @@ public class CellLayoutMarkdownCopyTests
     [InlineData(120)]
     public void TheWireframeCheckFindsNothing(int width)
     {
-        var frame = Paint(width, withCopy: true, pointer: (2f, 1f));
+        // The wireframe check records on its own fresh buffer, so it runs at rest (no pointer).
+        var frame = Paint(width, withCopy: true, pointer: null);
         var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
         buffer.Resize(width, Rows);
         var recorded = CellWireframe.RecordCells(new CellBufferViewport(buffer, width, Rows, ColorMode.TrueColor), frame.Arranged);
