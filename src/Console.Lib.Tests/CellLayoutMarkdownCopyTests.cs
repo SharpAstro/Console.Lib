@@ -50,8 +50,11 @@ public class CellLayoutMarkdownCopyTests
         foreach (var rect in plain.Arranged.Select(a => a.Bounds))
             copyRects.ShouldContain(rect, "no column is reserved: every node arranges where it does without OnCopy");
         var plainRects = plain.Arranged.Select(a => a.Bounds).ToList();
+        // The block's text area is taken from the OnCopy-free run, not restated as arithmetic over the block's padding.
+        var textArea = LongLineNode(plain);
         foreach (var added in copyRects.Where(r => !plainRects.Contains(r)))
-            (added.Width == 0 || added.Width == width - 2).ShouldBeTrue($"an added node {added} neither takes no cell nor spans the block");
+            (added.Width == 0 || (added.X == textArea.X && added.Width == textArea.Width))
+                .ShouldBeTrue($"an added node {added} neither takes no cell nor spans the block's text area {textArea}");
         copy.Lines.ShouldBe(plain.Lines);
         copy.Lines.ShouldContain(l => l.Contains("short"));
     }
@@ -67,7 +70,20 @@ public class CellLayoutMarkdownCopyTests
         var longPlain = plain.Lines.Single(l => l.Contains("0123456789"));
         var longCopy = copy.Lines.Single(l => l.Contains("0123456789"));
         longCopy.Length.ShouldBe(longPlain.Length);
-        longCopy.Length.ShouldBeGreaterThan(width - 6, "the text runs out to the block's padding, not to a reserve");
+        // The cut lands on the right edge of the long line's own node in the OnCopy-free run: the text runs out to
+        // the block's padding, not to a reserve.
+        longCopy.Length.ShouldBe(LongLineNode(plain).Right, "the text runs out to the block's padding, not to a reserve");
+    }
+
+    /// <summary>
+    /// The arranged rect of the code block's long line: the narrowest one-row node on the row the long line paints on.
+    /// It spans the block's text area (the block minus its horizontal padding), whatever DIR.Lib makes that padding.
+    /// </summary>
+    private static Rect<int> LongLineNode(Frame frame)
+    {
+        var row = Array.FindIndex(frame.Lines, l => l.Contains("0123456789"));
+        row.ShouldBeGreaterThanOrEqualTo(0, "the long line is painted");
+        return frame.Arranged.Select(a => a.Bounds).Where(b => b.Y == row && b.Height == 1).MinBy(b => b.Width);
     }
 
     [Theory]
