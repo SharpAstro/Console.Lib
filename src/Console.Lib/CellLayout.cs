@@ -810,7 +810,7 @@ public static class CellLayout
     /// Which arranged nodes a hover reveal hides for <paramref name="pointer"/> (cells; null is no pointer), by DIR.Lib's
     /// own rule (PixelWidgetBase's row scopes): a node with <see cref="Layout.Node.RevealsOnRowHover"/> is shown only
     /// while the pointer is inside its row -- the nearest ENCLOSING ancestor with a Hit, a HoverBackground (or FocusHoverBackground) or
-    /// <see cref="Layout.Node.IsSelected"/> (its own rect when there is none) -- or always while that row is selected.
+    /// <see cref="Layout.Node.IsSelected"/> or <see cref="Layout.Node.IsHoverRow"/> (DIR.Lib 11.137; its own rect when there is none) -- or always while that row is selected.
     /// A node resolves against the row scope pushed BEFORE its own, so a revealed button with a Hit of its own still
     /// answers to its row; a hidden subtree is stepped over until the walk returns to its depth. Returns null when
     /// nothing is hidden, so the common tree costs one pass and no array. The one copy of the rule: Paint, Declare,
@@ -857,7 +857,7 @@ public static class CellLayout
                 }
             }
 
-            if (node.Hit is not null || node.HoverBackground is not null || node.FocusHoverBackground is not null || node.IsSelected)
+            if (node.Hit is not null || node.HoverBackground is not null || node.FocusHoverBackground is not null || node.IsSelected || node.IsHoverRow)
             {
                 rows.Push((depth, rect, node.IsSelected));
             }

@@ -155,6 +155,34 @@ public class CellLayoutRowRevealTests
         host.Text(0, 0, 1).ShouldBe("x");
     }
 
+    private static Layout.Node HoverRowOf(Action? onRun = null) =>
+        Layout.Builder.VStack(Layout.Builder.HStack(Label(), RunButton(onRun)).RowH(1).WStar().HoverRow());
+
+    [Fact]
+    public void AHoverRowContainer_HidesTheButtonAtRest_AndWithThePointerOutside()
+    {
+        var host = new Host();
+        int run = 0;
+        host.Frame(HoverRowOf(() => run++));
+        host.Text(0, Width - 3, 3).ShouldBe("   ");
+        host.Press(Width - 2, 0);
+        run.ShouldBe(0);
+
+        host.Frame(HoverRowOf(() => run++), (1f, 2f));
+        host.Text(0, Width - 3, 3).ShouldBe("   ");
+    }
+
+    [Fact]
+    public void AHoverRowContainer_ShowsAndPressesTheButtonWithThePointerAnywhereInside()
+    {
+        var host = new Host();
+        int run = 0;
+        host.Frame(HoverRowOf(() => run++), (1f, 0f));
+        host.Text(0, Width - 3, 3).ShouldBe("[>]");
+        host.Press(Width - 2, 0);
+        run.ShouldBe(1);
+    }
+
     [Fact]
     public void ATreeRowsLongName_EndsInAnEllipsis_AndTheNoteIsPaintedWhole()
     {
