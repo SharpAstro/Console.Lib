@@ -84,8 +84,10 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         }
 
         var mode = viewport.ColorMode;
-        var fillColor = fill.Foreground;
-        var trackColor = track.Background;
+        // Judge contrast on the colours the terminal will show: under Sgr16 each colour is snapped to its nearest
+        // of the 16, so a pair that clears 3:1 as written can fall under it once shown (and the reverse).
+        var fillColor = Shown(fill.Foreground, mode);
+        var trackColor = Shown(track.Background, mode);
 
         var eighths = (int)Math.Round(Clamp01(fraction) * width * 8, MidpointRounding.AwayFromZero);
         var whole = eighths / 8;
@@ -100,7 +102,8 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             var onFill = covered >= 4;
             var bg = onFill ? fillColor : trackColor;
             var other = onFill ? trackColor : fillColor;
-            var fg = RGBAColor32.ContrastRatio(markerStyle.Foreground, bg) >= MarkerContrast ? markerStyle.Foreground : other;
+            var preferred = Shown(markerStyle.Foreground, mode);
+            var fg = RGBAColor32.ContrastRatio(preferred, bg) >= MarkerContrast ? preferred : other;
             markerPen = new VtStyle(fg, bg);
         }
 
@@ -128,6 +131,10 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             return (trackPen, ' ');
         });
     }
+
+    /// <summary>The colour a terminal in <paramref name="mode"/> shows for <paramref name="c"/>; unstated (alpha 0) stays as is.</summary>
+    private static RGBAColor32 Shown(RGBAColor32 c, ColorMode mode)
+        => mode == ColorMode.Sgr16 && c.Alpha != 0 ? SgrColorExtensions.NearestSgrColor(c).ToRgba() : c;
 
     private static double Clamp01(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 1);
 }

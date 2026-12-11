@@ -142,6 +142,8 @@ public sealed class CellMeterCaptureTests
             var cells = Enumerable.Range(r.X, r.Width).Select(x => buffer.BackAt(x, r.Y)).ToList();
             var needle = cells.First(c => c.Glyph == '█');
             list.Add(new Measure($"{g.Key} needle against its track", needle.Style.Foreground, needle.Style.Background, 3.0));
+            var centre = cells.Single(c => c.Glyph == '┼');
+            list.Add(new Measure($"{g.Key} centre tick against its background", centre.Style.Foreground, centre.Style.Background, 3.0));
             var track = cells.First(c => c.Glyph == '─');
             list.Add(new Measure($"{g.Key} track line against its background", track.Style.Foreground, track.Style.Background, 3.0));
         }
@@ -157,7 +159,7 @@ public sealed class CellMeterCaptureTests
                 {
                     continue;
                 }
-                var cand = new Measure($"text row {y}", c.Style.Foreground, c.Style.Background, 4.5);
+                var cand = new Measure($"{TextRole(y)} (row {y})", c.Style.Foreground, c.Style.Background, 4.5);
                 if (worst is null || cand.Ratio < worst.Ratio)
                 {
                     worst = cand;
@@ -170,6 +172,13 @@ public sealed class CellMeterCaptureTests
         }
         return list;
     }
+
+    /// <summary>What a text row is, so the table names a thing a reader can find on the screen.</summary>
+    private static string TextRole(int y) => y switch
+    {
+        0 => "session number", 1 => "session caption", 2 => "week number", 3 => "week caption",
+        _ => "gauge label and number",
+    };
 
     private static string Hex(RGBAColor32 c) => $"#{c.Red:x2}{c.Green:x2}{c.Blue:x2}";
 
@@ -278,7 +287,7 @@ public sealed class CellMeterCaptureTests
             sb.Append($"\n## {width} cells, {mode}, {caption} caption\n\n```\n");
             foreach (var row in f.Rows)
             {
-                sb.Append(row).Append('\n');
+                sb.Append(row.TrimEnd()).Append('\n');
             }
             sb.Append("```\n\n| pair | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
             foreach (var m in f.Measures)
@@ -291,7 +300,7 @@ public sealed class CellMeterCaptureTests
         foreach (var covered in new[] { 4, 3 })
         {
             var (row, measures) = RenderEdge(light, covered);
-            sb.Append($"\n### {(light ? "light" : "dark")} palette, fill covers {covered}/8 of the marker's cell\n\n```\n{row}\n```\n\n| pair | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+            sb.Append($"\n### {(light ? "light" : "dark")} palette, fill covers {covered}/8 of the marker's cell\n\n```\n{row.TrimEnd()}\n```\n\n| pair | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
             foreach (var m in measures)
             {
                 sb.Append(CultureInfo.InvariantCulture, $"| {m.What} | {Hex(m.A)} | {Hex(m.B)} | {m.Ratio:0.00} | {m.Threshold:0.0} |\n");
