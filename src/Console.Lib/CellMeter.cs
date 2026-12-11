@@ -25,6 +25,17 @@ namespace Console.Lib;
 /// U+2503). Lucida Console and Courier New lack the eighth blocks and U+2503; the terminal substitutes
 /// another face for them, so there the edge may look off, and the marker falls back to a substituted glyph.
 /// </para>
+/// <para>
+/// <b>The track needs a real background colour.</b> The eighth-block edge is the fill foreground over the track
+/// background; a track style with no background (alpha 0, the terminal default, or <see cref="ColorMode.None"/>)
+/// leaves the empty part of the edge cell as bare terminal background, a gap between fill and track, and a
+/// track that cannot be seen. Give the track an opaque colour.
+/// </para>
+/// <para>
+/// <b>The marker means an even pace</b>: where the bar would be if the window were spent at a steady rate. A caller
+/// that also colours the fill by severity should derive the marker and the colour from the same model, so that
+/// "fill past the marker" and "red" always agree.
+/// </para>
 /// Colours come only from the caller's styles. One static <see cref="Paint"/> serves a Layout Fill leaf
 /// (<c>drawFill</c>) and the <see cref="CellMeter"/> widget.
 /// </summary>

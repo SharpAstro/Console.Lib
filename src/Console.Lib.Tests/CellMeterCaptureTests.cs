@@ -1,0 +1,302 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Text;
+using DIR.Lib;
+using Shouldly;
+using Xunit;
+
+namespace Console.Lib.Tests;
+
+/// <summary>
+/// Claude Code's /usage screen (two meters, each with the number beside it and a caption below, one pace
+/// marker on the fill and one on the track) and TianWen's Az/Alt polar-alignment gauge rows, composed as a
+/// Layout tree and painted through <see cref="CellWireframe.RecordCells(ITerminalViewport, ImmutableArray{Layout.ArrangedNode{int}}, CellBuffer?, Action{Layout.Content.Fill, Rect{int}}?, bool)"/>
+/// at 40 and 100 cells, in Sgr16 and TrueColor, with a short and a long caption. Contrast is measured from the
+/// colours the buffer recorded, never from the palette, and the whole capture is kept as
+/// <c>Golden/CellMeter.capture.md</c> so a change to what the meter paints shows in a PR's diff.
+/// </summary>
+public sealed class CellMeterCaptureTests
+{
+    private static readonly string GoldenPath = Path.Combine(AppContext.BaseDirectory, "Golden", "CellMeter.capture.md");
+
+    private const string ShortCaption = "Resets 10:50am (Australia/Sydney) · 2h 43m of 5h";
+
+    private const string LongCaption = "Resets 10:50am (Australia/Sydney) · 2h 43m of 5h · the marker is where an even burn would be by now; "
+        + "a bar past it means the window is being spent faster than it refills";
+
+    private sealed record Palette(
+        RGBAColor32 Screen, RGBAColor32 Ink, RGBAColor32 Caption,
+        RGBAColor32 Fill, RGBAColor32 Track, RGBAColor32 Marker,
+        RGBAColor32 GaugeTrack, RGBAColor32 GaugeCentre, RGBAColor32 Good, RGBAColor32 Warn);
+
+    private static RGBAColor32 Rgb(int r, int g, int b) => new((byte)r, (byte)g, (byte)b, 0xff);
+
+    private static Palette PaletteFor(ColorMode mode) => mode == ColorMode.Sgr16
+        ? new Palette(
+            SgrColor.Black.ToRgba(), SgrColor.BrightWhite.ToRgba(), SgrColor.White.ToRgba(),
+            SgrColor.BrightGreen.ToRgba(), SgrColor.Blue.ToRgba(), SgrColor.BrightWhite.ToRgba(),
+            SgrColor.White.ToRgba(), SgrColor.BrightWhite.ToRgba(), SgrColor.BrightGreen.ToRgba(), SgrColor.BrightYellow.ToRgba())
+        : new Palette(
+            Rgb(0x1e, 0x1e, 0x2e), Rgb(0xf2, 0xf2, 0xf2), Rgb(0xb8, 0xb8, 0xc4),
+            Rgb(0xd9, 0x77, 0x57), Rgb(0x3a, 0x3a, 0x4c), Rgb(0xff, 0xff, 0xff),
+            Rgb(0x8a, 0x8a, 0x9c), Rgb(0xd0, 0xd0, 0xdc), Rgb(0x6c, 0xd0, 0x7e), Rgb(0xf0, 0xc0, 0x50));
+
+    private sealed record Meter(string Key, double Fraction, double Marker, string Number, string MarkerOn);
+
+    private static readonly Meter[] Meters =
+    [
+        new("session", 0.33, 0.55, "33% used", "track"),
+        new("week", 0.62, 0.40, "62% used", "fill"),
+    ];
+
+    private sealed record Gauge(string Key, string Label, double Value, string Number);
+
+    private static readonly Gauge[] Gauges =
+    [
+        new("az", "Az ", 0.4, "+12.0'"),
+        new("alt", "Alt ", -0.1, "-3.0'"),
+    ];
+
+    private sealed record Measure(string What, RGBAColor32 A, RGBAColor32 B, double Threshold)
+    {
+        public double Ratio => RGBAColor32.ContrastRatio(A, B);
+    }
+
+    private sealed record Frame(int Width, ColorMode Mode, string CaptionName, List<string> Rows, List<Measure> Measures,
+        CellWireframeResult Check, Dictionary<string, Rect<int>> Fills, CellBuffer Buffer);
+
+    private static Layout.Node Row(params Layout.Node[] cells) => Layout.Builder.HStack(cells).RowH(1).WStar();
+
+    private static Frame Render(int width, ColorMode mode, string captionName, string caption)
+    {
+        var p = PaletteFor(mode);
+        var rows = new List<Layout.Node>();
+        foreach (var m in Meters)
+        {
+            rows.Add(Row(
+                Layout.Builder.Fill(1f, 1f, key: m.Key).WStar().HStar(),
+                Layout.Builder.Text(" " + m.Number, 1f, p.Ink).WFixed(10)));
+            rows.Add(Row(Layout.Builder.Text(caption, 1f, p.Caption).WStar()));
+        }
+        foreach (var g in Gauges)
+        {
+            rows.Add(Row(
+                Layout.Builder.Text(g.Label, 1f, p.Ink).WFixed(4),
+                Layout.Builder.Text("[", 1f, p.Ink).WFixed(1),
+                Layout.Builder.Fill(1f, 1f, key: g.Key).WStar().HStar(),
+                Layout.Builder.Text("]", 1f, p.Ink).WFixed(1),
+                Layout.Builder.Text(" " + g.Number, 1f, p.Ink).WFixed(8)));
+        }
+
+        var height = rows.Count;
+        var tree = Layout.Builder.VStack([.. rows]).Bg(p.Screen).WStar().HStar();
+        var buffer = new CellBuffer { ColorMode = mode };
+        buffer.Resize(width, height);
+        var viewport = new CellBufferViewport(buffer, width, height, mode);
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, width, height), new CellMeasureContext());
+
+        var fillStyle = new VtStyle(p.Fill, p.Track);
+        var trackStyle = new VtStyle(p.Track, p.Track);
+        var markerStyle = new VtStyle(p.Marker, p.Track);
+        var gaugeTrack = new VtStyle(p.GaugeTrack, p.Screen);
+        var gaugeCentre = new VtStyle(p.GaugeCentre, p.Screen);
+        var fills = new Dictionary<string, Rect<int>>();
+
+        var frame = CellWireframe.RecordCells(viewport, arranged, buffer, (fill, rect) =>
+        {
+            fills[fill.Key ?? ""] = rect;
+            if (Meters.FirstOrDefault(m => m.Key == fill.Key) is { } m)
+            {
+                CellMeter.Paint(viewport, rect, m.Fraction, m.Marker, fillStyle, trackStyle, markerStyle);
+            }
+            else if (Gauges.FirstOrDefault(g => g.Key == fill.Key) is { } g)
+            {
+                var needle = new VtStyle(Math.Abs(g.Value) < 0.2 ? p.Good : p.Warn, p.Screen);
+                CellGauge.Paint(viewport, rect, g.Value, gaugeTrack, gaugeCentre, needle);
+            }
+        });
+        var check = CellWireframe.CheckCells(frame);
+
+        var text = Enumerable.Range(0, height)
+            .Select(y => string.Concat(Enumerable.Range(0, width).Select(x => buffer.BackAt(x, y).Glyph)).TrimEnd())
+            .ToList();
+        return new Frame(width, mode, captionName, text, ReadPairs(buffer, fills, width, height), check, fills, buffer);
+    }
+
+    /// <summary>Reads the pairs to judge from the cells the buffer holds, so what is judged is what a terminal is told.</summary>
+    private static List<Measure> ReadPairs(CellBuffer buffer, Dictionary<string, Rect<int>> fills, int width, int height)
+    {
+        var list = new List<Measure>();
+        foreach (var m in Meters)
+        {
+            var r = fills[m.Key];
+            var full = Enumerable.Range(r.X, r.Width).Select(x => buffer.BackAt(x, r.Y)).First(c => c.Glyph == '█');
+            list.Add(new Measure($"{m.Key} fill against track", full.Style.Foreground, full.Style.Background, 3.0));
+
+            var cell = Enumerable.Range(r.X, r.Width).Select(x => buffer.BackAt(x, r.Y)).Single(c => c.Glyph == '┃');
+            list.Add(new Measure($"{m.Key} marker on the {m.MarkerOn}", cell.Style.Foreground, cell.Style.Background, 3.0));
+        }
+        foreach (var g in Gauges)
+        {
+            var r = fills[g.Key];
+            var cells = Enumerable.Range(r.X, r.Width).Select(x => buffer.BackAt(x, r.Y)).ToList();
+            var needle = cells.First(c => c.Glyph == '█');
+            list.Add(new Measure($"{g.Key} needle against its track", needle.Style.Foreground, needle.Style.Background, 3.0));
+            var track = cells.First(c => c.Glyph == '─');
+            list.Add(new Measure($"{g.Key} track line against its background", track.Style.Foreground, track.Style.Background, 3.0));
+        }
+
+        for (var y = 0; y < height; y++)
+        {
+            var inFill = fills.Values.Where(f => f.Y == y).ToList();
+            Measure? worst = null;
+            for (var x = 0; x < width; x++)
+            {
+                var c = buffer.BackAt(x, y);
+                if (c.Glyph == ' ' || inFill.Any(f => x >= f.X && x < f.X + f.Width))
+                {
+                    continue;
+                }
+                var cand = new Measure($"text row {y}", c.Style.Foreground, c.Style.Background, 4.5);
+                if (worst is null || cand.Ratio < worst.Ratio)
+                {
+                    worst = cand;
+                }
+            }
+            if (worst is not null)
+            {
+                list.Add(worst);
+            }
+        }
+        return list;
+    }
+
+    private static string Hex(RGBAColor32 c) => $"#{c.Red:x2}{c.Green:x2}{c.Blue:x2}";
+
+    public static TheoryData<int, ColorMode, string> Cases()
+    {
+        var data = new TheoryData<int, ColorMode, string>();
+        foreach (var width in new[] { 40, 100 })
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor })
+        foreach (var caption in new[] { "short", "long" })
+            data.Add(width, mode, caption);
+        return data;
+    }
+
+    private static Frame Render(int width, ColorMode mode, string captionName)
+        => Render(width, mode, captionName, captionName == "short" ? ShortCaption : LongCaption);
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void TheScreen_MeetsContrast_AndCutsNothingSilently(int width, ColorMode mode, string captionName)
+    {
+        var frame = Render(width, mode, captionName);
+
+        foreach (var m in frame.Measures)
+        {
+            m.Ratio.ShouldBeGreaterThanOrEqualTo(m.Threshold, $"{m.What}: {Hex(m.A)} on {Hex(m.B)} at {width} {mode}");
+        }
+
+        var caption = captionName == "short" ? ShortCaption : LongCaption;
+        foreach (var y in new[] { 1, 3 })
+        {
+            var row = frame.Rows[y];
+            if (caption.Length > width)
+            {
+                row.Length.ShouldBe(width, $"the caption fills row {y}");
+                row.EndsWith('…').ShouldBeTrue($"a caption wider than {width} cells ends in an ellipsis: {row}");
+            }
+            else
+            {
+                row.ShouldBe(caption);
+            }
+        }
+
+        frame.Check.IsEmpty.ShouldBeTrue(CellWireframe.Describe(frame.Check));
+    }
+
+    /// <summary>One meter, 10 cells wide, its marker in cell 5 with the fill covering <paramref name="covered"/> eighths of that cell: 4 and 3 are where the marker flips between the fill and the track background.</summary>
+    private static (string Row, List<Measure> Measures) RenderEdge(bool light, int covered)
+    {
+        const int width = 10;
+        var dark = PaletteFor(ColorMode.TrueColor);
+        var fill = light ? Rgb(0xc4, 0x50, 0x2f) : dark.Fill;
+        var track = light ? Rgb(0xdc, 0xdc, 0xe4) : dark.Track;
+        var ink = light ? Rgb(0x1a, 0x1a, 0x1a) : dark.Marker;
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(width, 1);
+        var viewport = new CellBufferViewport(buffer, width, 1, ColorMode.TrueColor);
+        CellMeter.Paint(viewport, new Rect<int>(0, 0, width, 1), (5 * 8 + covered) / (width * 8.0), 0.55,
+            new VtStyle(fill, track), new VtStyle(track, track), new VtStyle(ink, track));
+        var row = string.Concat(Enumerable.Range(0, width).Select(x => buffer.BackAt(x, 0).Glyph));
+        var m = buffer.BackAt(5, 0);
+        var full = buffer.BackAt(0, 0);
+        return (row, [
+            new Measure("fill against track", full.Style.Foreground, full.Style.Background, 3.0),
+            new Measure($"marker with {covered}/8 of its cell filled", m.Style.Foreground, m.Style.Background, 3.0),
+        ]);
+    }
+
+    public static TheoryData<bool, int> EdgeCases() => new() { { false, 4 }, { false, 3 }, { true, 4 }, { true, 3 } };
+
+    [Theory]
+    [MemberData(nameof(EdgeCases))]
+    public void TheMarkerAtTheFillEdge_ReadsOnBothBackgrounds(bool light, int covered)
+    {
+        foreach (var m in RenderEdge(light, covered).Measures)
+        {
+            m.Ratio.ShouldBeGreaterThanOrEqualTo(m.Threshold, $"{m.What}: {Hex(m.A)} on {Hex(m.B)}");
+        }
+    }
+
+    [Fact]
+    public void Capture_IsTheGolden()
+    {
+        var actual = Capture();
+        var expected = File.Exists(GoldenPath) ? File.ReadAllLines(GoldenPath) : [];
+        var rendered = actual.Split('\n');
+        if (!expected.SequenceEqual(rendered.Length > 0 && rendered[^1].Length == 0 ? rendered[..^1] : rendered))
+        {
+            var actualPath = Path.Combine(AppContext.BaseDirectory, "Golden", "CellMeter.capture.actual.md");
+            File.WriteAllText(actualPath, actual);
+            Assert.Fail($"the meter and gauge capture no longer matches the golden; today's capture is in {actualPath}");
+        }
+    }
+
+    private static string Capture()
+    {
+        var sb = new StringBuilder();
+        sb.Append("# CellMeter and CellGauge capture\n\n");
+        sb.Append("Claude Code's /usage screen (two meters, number beside, caption below) and TianWen's Az/Alt gauge rows, ")
+          .Append("painted by `CellMeterCaptureTests`. Each section is one width x colour mode x caption; the table lists the ")
+          .Append("colours the buffer recorded and their WCAG contrast ratio.\n");
+        foreach (var width in new[] { 40, 100 })
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor })
+        foreach (var caption in new[] { "short", "long" })
+        {
+            var f = Render(width, mode, caption);
+            sb.Append($"\n## {width} cells, {mode}, {caption} caption\n\n```\n");
+            foreach (var row in f.Rows)
+            {
+                sb.Append(row).Append('\n');
+            }
+            sb.Append("```\n\n| pair | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+            foreach (var m in f.Measures)
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"| {m.What} | {Hex(m.A)} | {Hex(m.B)} | {m.Ratio:0.00} | {m.Threshold:0.0} |\n");
+            }
+        }
+        sb.Append("\n## Marker at the fill edge (10 cells, TrueColor)\n");
+        foreach (var light in new[] { false, true })
+        foreach (var covered in new[] { 4, 3 })
+        {
+            var (row, measures) = RenderEdge(light, covered);
+            sb.Append($"\n### {(light ? "light" : "dark")} palette, fill covers {covered}/8 of the marker's cell\n\n```\n{row}\n```\n\n| pair | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+            foreach (var m in measures)
+            {
+                sb.Append(CultureInfo.InvariantCulture, $"| {m.What} | {Hex(m.A)} | {Hex(m.B)} | {m.Ratio:0.00} | {m.Threshold:0.0} |\n");
+            }
+        }
+        return sb.ToString();
+    }
+}

@@ -41,6 +41,8 @@ classDiagram
     class TreeView~TItem~
     class MarkdownWidget
     class MenuWidget
+    class CellMeter
+    class CellGauge
     class Canvas~TSurface~ {
         +Render()*
         +Render(clip)
@@ -94,6 +96,8 @@ classDiagram
     TreeView --|> Widget
     MarkdownWidget --|> Widget
     MenuWidget --|> Widget
+    CellMeter --|> Widget
+    CellGauge --|> Widget
     Canvas --|> Widget
     ScrollableList ..> IRowFormatter : TItem
     TreeView ..> ITreeNode : TItem
