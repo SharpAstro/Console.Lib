@@ -9,6 +9,15 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.49
+
+Additive; closes #127.
+
+- `CellMeter`: a cell progress bar (a fraction over a width, the edge rounded to an eighth block, fill and track as separate caller styles) with an optional pace marker drawn as a heavy bar on its own cell. One static `Paint` serves a Layout Fill leaf and the widget.
+- `CellGauge`: the zero-centred variant for a signed value, a needle left or right of a centre tick on a track (TianWen's polar-alignment gauge), painted the same two ways.
+- The eighth-block helper `CellLayout.PaintFill` now calls is shared with `CellMeter`.
+- `CellMeterCaptureTests` composes Claude Code's /usage screen and TianWen's Az/Alt gauge rows at 40 and 100 cells in Sgr16 and TrueColor, measures fill, track, marker and text contrast from the recorded cells, and keeps the capture as `Golden/CellMeter.capture.md`.
+
 ## 5.48
 
 Additive. SharpAstro/DIR.Lib#406 (DIR406): no CopyReserve column on a cell grid, and `IsHoverRow` counts as a row scope.
