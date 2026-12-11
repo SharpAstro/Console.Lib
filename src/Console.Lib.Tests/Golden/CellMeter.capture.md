@@ -20,15 +20,17 @@ Alt [────────────█┼───────────
 | week fill against track | #55ff55 | #0000aa | 10.01 | 3.0 |
 | week marker on the fill | #0000aa | #55ff55 | 10.01 | 3.0 |
 | az needle against its track | #ffff55 | #000000 | 19.69 | 3.0 |
+| az centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | az track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
 | alt needle against its track | #55ff55 | #000000 | 15.82 | 3.0 |
+| alt centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | alt track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
-| text row 0 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 1 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 2 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 3 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 4 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 5 | #ffffff | #000000 | 21.00 | 4.5 |
+| session number (row 0) | #ffffff | #000000 | 21.00 | 4.5 |
+| session caption (row 1) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| week number (row 2) | #ffffff | #000000 | 21.00 | 4.5 |
+| week caption (row 3) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| gauge label and number (row 4) | #ffffff | #000000 | 21.00 | 4.5 |
+| gauge label and number (row 5) | #ffffff | #000000 | 21.00 | 4.5 |
 
 ## 40 cells, Sgr16, long caption
 
@@ -48,15 +50,17 @@ Alt [────────────█┼───────────
 | week fill against track | #55ff55 | #0000aa | 10.01 | 3.0 |
 | week marker on the fill | #0000aa | #55ff55 | 10.01 | 3.0 |
 | az needle against its track | #ffff55 | #000000 | 19.69 | 3.0 |
+| az centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | az track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
 | alt needle against its track | #55ff55 | #000000 | 15.82 | 3.0 |
+| alt centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | alt track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
-| text row 0 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 1 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 2 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 3 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 4 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 5 | #ffffff | #000000 | 21.00 | 4.5 |
+| session number (row 0) | #ffffff | #000000 | 21.00 | 4.5 |
+| session caption (row 1) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| week number (row 2) | #ffffff | #000000 | 21.00 | 4.5 |
+| week caption (row 3) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| gauge label and number (row 4) | #ffffff | #000000 | 21.00 | 4.5 |
+| gauge label and number (row 5) | #ffffff | #000000 | 21.00 | 4.5 |
 
 ## 40 cells, TrueColor, short caption
 
@@ -76,15 +80,17 @@ Alt [────────────█┼───────────
 | week fill against track | #d97757 | #3a3a4c | 3.56 | 3.0 |
 | week marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
 | az needle against its track | #f0c050 | #1e1e2e | 9.65 | 3.0 |
+| az centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | az track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
 | alt needle against its track | #6cd07e | #1e1e2e | 8.56 | 3.0 |
+| alt centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | alt track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
-| text row 0 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 1 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 2 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 3 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 4 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 5 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session number (row 0) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session caption (row 1) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| week number (row 2) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| week caption (row 3) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| gauge label and number (row 4) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| gauge label and number (row 5) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
 
 ## 40 cells, TrueColor, long caption
 
@@ -104,15 +110,17 @@ Alt [────────────█┼───────────
 | week fill against track | #d97757 | #3a3a4c | 3.56 | 3.0 |
 | week marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
 | az needle against its track | #f0c050 | #1e1e2e | 9.65 | 3.0 |
+| az centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | az track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
 | alt needle against its track | #6cd07e | #1e1e2e | 8.56 | 3.0 |
+| alt centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | alt track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
-| text row 0 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 1 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 2 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 3 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 4 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 5 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session number (row 0) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session caption (row 1) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| week number (row 2) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| week caption (row 3) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| gauge label and number (row 4) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| gauge label and number (row 5) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
 
 ## 100 cells, Sgr16, short caption
 
@@ -132,15 +140,17 @@ Alt [─────────────────────────
 | week fill against track | #55ff55 | #0000aa | 10.01 | 3.0 |
 | week marker on the fill | #0000aa | #55ff55 | 10.01 | 3.0 |
 | az needle against its track | #ffff55 | #000000 | 19.69 | 3.0 |
+| az centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | az track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
 | alt needle against its track | #55ff55 | #000000 | 15.82 | 3.0 |
+| alt centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | alt track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
-| text row 0 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 1 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 2 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 3 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 4 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 5 | #ffffff | #000000 | 21.00 | 4.5 |
+| session number (row 0) | #ffffff | #000000 | 21.00 | 4.5 |
+| session caption (row 1) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| week number (row 2) | #ffffff | #000000 | 21.00 | 4.5 |
+| week caption (row 3) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| gauge label and number (row 4) | #ffffff | #000000 | 21.00 | 4.5 |
+| gauge label and number (row 5) | #ffffff | #000000 | 21.00 | 4.5 |
 
 ## 100 cells, Sgr16, long caption
 
@@ -160,15 +170,17 @@ Alt [─────────────────────────
 | week fill against track | #55ff55 | #0000aa | 10.01 | 3.0 |
 | week marker on the fill | #0000aa | #55ff55 | 10.01 | 3.0 |
 | az needle against its track | #ffff55 | #000000 | 19.69 | 3.0 |
+| az centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | az track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
 | alt needle against its track | #55ff55 | #000000 | 15.82 | 3.0 |
+| alt centre tick against its background | #ffffff | #000000 | 21.00 | 3.0 |
 | alt track line against its background | #aaaaaa | #000000 | 9.04 | 3.0 |
-| text row 0 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 1 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 2 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 3 | #aaaaaa | #000000 | 9.04 | 4.5 |
-| text row 4 | #ffffff | #000000 | 21.00 | 4.5 |
-| text row 5 | #ffffff | #000000 | 21.00 | 4.5 |
+| session number (row 0) | #ffffff | #000000 | 21.00 | 4.5 |
+| session caption (row 1) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| week number (row 2) | #ffffff | #000000 | 21.00 | 4.5 |
+| week caption (row 3) | #aaaaaa | #000000 | 9.04 | 4.5 |
+| gauge label and number (row 4) | #ffffff | #000000 | 21.00 | 4.5 |
+| gauge label and number (row 5) | #ffffff | #000000 | 21.00 | 4.5 |
 
 ## 100 cells, TrueColor, short caption
 
@@ -188,15 +200,17 @@ Alt [─────────────────────────
 | week fill against track | #d97757 | #3a3a4c | 3.56 | 3.0 |
 | week marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
 | az needle against its track | #f0c050 | #1e1e2e | 9.65 | 3.0 |
+| az centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | az track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
 | alt needle against its track | #6cd07e | #1e1e2e | 8.56 | 3.0 |
+| alt centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | alt track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
-| text row 0 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 1 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 2 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 3 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 4 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 5 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session number (row 0) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session caption (row 1) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| week number (row 2) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| week caption (row 3) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| gauge label and number (row 4) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| gauge label and number (row 5) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
 
 ## 100 cells, TrueColor, long caption
 
@@ -216,22 +230,24 @@ Alt [─────────────────────────
 | week fill against track | #d97757 | #3a3a4c | 3.56 | 3.0 |
 | week marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
 | az needle against its track | #f0c050 | #1e1e2e | 9.65 | 3.0 |
+| az centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | az track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
 | alt needle against its track | #6cd07e | #1e1e2e | 8.56 | 3.0 |
+| alt centre tick against its background | #d0d0dc | #1e1e2e | 10.73 | 3.0 |
 | alt track line against its background | #8a8a9c | #1e1e2e | 4.84 | 3.0 |
-| text row 0 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 1 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 2 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 3 | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
-| text row 4 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
-| text row 5 | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session number (row 0) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| session caption (row 1) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| week number (row 2) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| week caption (row 3) | #b8b8c4 | #1e1e2e | 8.35 | 4.5 |
+| gauge label and number (row 4) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
+| gauge label and number (row 5) | #f2f2f2 | #1e1e2e | 14.65 | 4.5 |
 
 ## Marker at the fill edge (10 cells, TrueColor)
 
 ### dark palette, fill covers 4/8 of the marker's cell
 
 ```
-█████┃    
+█████┃
 ```
 
 | pair | ink | background | ratio | threshold |
@@ -242,7 +258,7 @@ Alt [─────────────────────────
 ### dark palette, fill covers 3/8 of the marker's cell
 
 ```
-█████┃    
+█████┃
 ```
 
 | pair | ink | background | ratio | threshold |
@@ -253,7 +269,7 @@ Alt [─────────────────────────
 ### light palette, fill covers 4/8 of the marker's cell
 
 ```
-█████┃    
+█████┃
 ```
 
 | pair | ink | background | ratio | threshold |
@@ -264,7 +280,7 @@ Alt [─────────────────────────
 ### light palette, fill covers 3/8 of the marker's cell
 
 ```
-█████┃    
+█████┃
 ```
 
 | pair | ink | background | ratio | threshold |

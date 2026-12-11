@@ -100,6 +100,19 @@ public class CellMeterTests
     }
 
     [Fact]
+    public void MarkerContrast_IsJudgedOnTheColoursSgr16Shows()
+    {
+        // Written, 0x70 grey clears 3:1 on the track (3.3); shown, it is bright black (0x55) on black (2.8), so it swaps.
+        var grey = new RGBAColor32(0x70, 0x70, 0x70, 0xff);
+        var (buffer, viewport) = Make(10, 1, ColorMode.Sgr16);
+        CellMeter.Paint(viewport, new Rect<int>(0, 0, 10, 1), 0, 0.0, new VtStyle(SgrColor.Green.ToRgba(), TrackC), Track, new VtStyle(grey, TrackC));
+        var c = buffer.BackAt(0, 0);
+        c.Glyph.ShouldBe('┃');
+        c.Style.Foreground.ShouldBe(SgrColor.Green.ToRgba());
+        c.Style.Background.ShouldBe(SgrColor.Black.ToRgba());
+    }
+
+    [Fact]
     public void MarkerAtOne_IsTheLastCell_OnFill()
     {
         var b = Paint(10, 1, 1.0);

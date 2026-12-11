@@ -113,6 +113,36 @@ public class CellGaugeTests
     }
 
     [Fact]
+    public void DefaultGlyphs_PaintLikeTheNewOnes()
+    {
+        var def = default(CellGaugeGlyphs);
+        def.Track.ShouldBe('\u2500');
+        def.Centre.ShouldBe('\u253C');
+        def.Needle.ShouldBe('\u2588');
+        def.ShouldBe(new CellGaugeGlyphs());
+        var b = Paint(21, 0.5, def);
+        ShouldBe(b, 15, '\u2588', NeedleC);
+        ShouldBe(b, 10, '\u253C', CentreC);
+    }
+
+    [Theory]
+    [InlineData(0.05, 10)]  // 0.5 notches: to even, 0 (TianWen's Math.Round(x / 30 * 10))
+    [InlineData(0.15, 12)]  // 1.5 -> 2
+    [InlineData(0.25, 12)]  // 2.5 -> 2
+    [InlineData(0.35, 14)]  // 3.5 -> 4
+    [InlineData(-0.25, 8)]  // -2.5 -> -2
+    [InlineData(-0.35, 6)]  // -3.5 -> -4
+    public void AMidpointValue_RoundsToEven_AsTianWensMathRoundDoes(double value, int needleCell)
+    {
+        var b = Paint(21, value);
+        b.BackAt(needleCell, 0).Glyph.ShouldBe('\u2588');
+        for (var x = 0; x < 21; x++)
+        {
+            if (b.BackAt(x, 0).Glyph == '\u2588') x.ShouldBe(needleCell);
+        }
+    }
+
+    [Fact]
     public void AsciiGlyphs_PassedByTheCaller()
     {
         var b = Paint(21, 0.5, CellGaugeGlyphs.Ascii);

@@ -3,16 +3,22 @@ using DIR.Lib;
 namespace Console.Lib;
 
 /// <summary>The three glyphs of a <see cref="CellGauge"/>. Defaults are distinct by shape, so they read under <see cref="ColorMode.None"/>.</summary>
-public readonly record struct CellGaugeGlyphs()
+public readonly record struct CellGaugeGlyphs
 {
+    // A zero-initialised struct (default(CellGaugeGlyphs), an unset field) holds NUL; each getter reads NUL as "the
+    // default glyph", so a default value paints the same as new().
+    private readonly char _track;
+    private readonly char _centre;
+    private readonly char _needle;
+
     /// <summary>The track cell. Default U+2500 (light horizontal).</summary>
-    public char Track { get; init; } = '\u2500';
+    public char Track { get => _track == '\0' ? '\u2500' : _track; init => _track = value; }
 
     /// <summary>The centre tick. Default U+253C (light cross).</summary>
-    public char Centre { get; init; } = '\u253C';
+    public char Centre { get => _centre == '\0' ? '\u253C' : _centre; init => _centre = value; }
 
     /// <summary>The needle cell. Default U+2588 (full block).</summary>
-    public char Needle { get; init; } = '\u2588';
+    public char Needle { get => _needle == '\0' ? '\u2588' : _needle; init => _needle = value; }
 
     /// <summary>'-', '|' and '#', for a terminal that swallows the rich glyphs.</summary>
     public static CellGaugeGlyphs Ascii => new() { Track = '-', Centre = '|', Needle = '#' };
