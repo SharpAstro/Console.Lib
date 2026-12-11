@@ -1340,14 +1340,14 @@ public static class CellLayout
             {
                 wrote = true;
                 viewport.SetCursorPosition(leadCell, row);
-                viewport.Write($"{VtStyle.Reset}{leadPen}{(char)(0x2590 - leadEighths)}{VtStyle.Reset}");
+                viewport.Write($"{VtStyle.Reset}{leadPen}{BlockGlyphs.LeftEighths(leadEighths)}{VtStyle.Reset}");
             }
 
             if (trailCell >= lo && trailCell < hi)
             {
                 wrote = true;
                 viewport.SetCursorPosition(trailCell, row);
-                viewport.Write($"{VtStyle.Reset}{trailPen}{(char)(0x2590 - trailEighths)}{VtStyle.Reset}");
+                viewport.Write($"{VtStyle.Reset}{trailPen}{BlockGlyphs.LeftEighths(trailEighths)}{VtStyle.Reset}");
             }
         }
 
