@@ -1,4 +1,3 @@
-using System.Text;
 using DIR.Lib;
 
 namespace Console.Lib;
@@ -73,7 +72,6 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             return;
         }
 
-        var (vw, vh) = viewport.Size;
         var mode = viewport.ColorMode;
         var fillColor = fill.Foreground;
         var trackColor = track.Background;
@@ -99,43 +97,25 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var trackPen = new VtStyle(trackColor, trackColor).Apply(mode);
         var markerPenText = markerCell >= 0 ? markerPen.Apply(mode) : "";
 
-        var x0 = Math.Max(0, rect.X);
-        var x1 = Math.Min(rect.Right, vw);
-        if (x1 <= x0)
+        CellRows.Write(viewport, rect, i =>
         {
-            return;
-        }
-
-        var line = new StringBuilder();
-        line.Append(VtStyle.Reset);
-        for (var x = x0; x < x1; x++)
-        {
-            var i = x - rect.X;
             if (i == markerCell)
             {
-                line.Append(markerPenText).Append('\u2503');
+                return (markerPenText, '\u2503');
             }
-            else if (i < whole)
-            {
-                line.Append(fillPen).Append('\u2588');
-            }
-            else if (i == whole && rest > 0)
-            {
-                line.Append(fillPen).Append(BlockGlyphs.LeftEighths(rest));
-            }
-            else
-            {
-                line.Append(trackPen).Append(' ');
-            }
-        }
 
-        line.Append(VtStyle.Reset);
-        var text = line.ToString();
-        for (var row = Math.Max(0, rect.Y); row < Math.Min(rect.Bottom, vh); row++)
-        {
-            viewport.SetCursorPosition(x0, row);
-            viewport.Write(text);
-        }
+            if (i < whole)
+            {
+                return (fillPen, '\u2588');
+            }
+
+            if (i == whole && rest > 0)
+            {
+                return (fillPen, BlockGlyphs.LeftEighths(rest));
+            }
+
+            return (trackPen, ' ');
+        });
     }
 
     private static double Clamp01(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 1);
