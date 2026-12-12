@@ -9,6 +9,18 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.54
+
+Fix; closes #47. A non-BMP glyph is two cells (high half, low half), and the diff compares cell by cell, so a
+glyph changing to one with the same high half (U+1F4CB to U+1F534) went out as a lone low surrogate, which a
+terminal draws as a replacement character; the mirror (U+1F4CB to U+1F0CB) went out as a lone high half. A run
+in `CellBuffer.Flush` now never starts or ends inside a surrogate pair: a run starting on a low half is widened
+back to its high half, one ending on a high half is widened forward to its low half. Widening stays inside the
+row, needs the same pen, bold, reverse and link, and never reaches into an Image cell; the re-sent clean cell is
+counted in the return value but is not Opaque. A host's blank-frame workaround for this (pilot PIL1025) is no
+longer needed. New tests in `CellBufferTests`: both halves, a pair after unchanged text, a pair beside a changed
+BMP cell, the widened start in `LastFlushRuns`, and no joining across rows.
+
 ## 5.53
 
 Additive; closes #129.
