@@ -9,6 +9,15 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.52
+
+Additive: no 5.51 golden cell changed, the capture only gained rows for the Shade track's markers on the fill. Closes #134. A pace marker on the fill never takes the colour a label on that fill takes. The marker keeps the caller's colour at 3:1 or better, as before; under 3:1 its fallback leaves out the label's colour on that fill, as `LabelInk` resolves it for a fill cell whether or not a label is drawn, so the marker's colour does not depend on the label.
+
+- **Shade track:** the fallback is the most contrasting of fill, track, black and white that is not the label's colour (the next best, even when under 3:1). **Background track:** the fallback is the track colour as before, unless that is the label's colour on the fill; then the more contrasting of black and white that is not.
+- Why: a marker in the label's colour beside it reads as a second item, "55%" then the bar, not a mark on the bar. On Windows Terminal's Campbell, yellow is #C19C00, where white has 2.3:1 and black 7.5:1; a white marker used to fall back to black, beside the black label. It now stays white.
+- A meter with no label: its marker's fallback changes too, where it would have been the colour a default label takes there (the label colour is resolved either way). Where that colour does not arise, it paints as 5.51.
+- Tests: `CellMeterPaletteTests` on Campbell under Sgr16 (white on yellow with and without a label, green and red keep white, a passing black marker keeps its colour, fills where only the label's colour reaches 3:1, the Background track with a black track); `CellMeterLabelTests` Shade notch test now expects white; the capture lists each Shade marker on the fill.
+
 ## 5.51
 
 Additive. The terminal's own colours, so 16-colour contrast is judged on what the terminal shows rather than on the nominal VGA colours. Windows Terminal's Campbell shows SGR 33 as #C19C00, where black text (slot Black, #0C0C0C) has 7.5:1 and white (slot BrightWhite, #F2F2F2) 2.3:1, not the nominal #AA5500, where it has 4.0:1, so a `CellMeter` label on a yellow fill was white and is now black. A viewport that knows no palette judges exactly as 5.50 did: the golden captures are unchanged.

@@ -79,6 +79,66 @@ public class CellMeterPaletteTests
         nominal.BackAt(6, 0).Style.Foreground.ShouldBe(SgrColor.BrightYellow.ToRgba());
     }
 
+    // Shade track, a marker (cell 5 of 10) on a fully filled bar, a "55%" label on cells 0..2.
+    private static CellBuffer ShadeMarker(SgrColor fill, SgrColor marker, string? label)
+        => Paint(TerminalPaletteTests.Campbell(), ColorMode.Sgr16, 1, 0.55, label, new VtStyle(fill, default), new VtStyle(fill, fill),
+            CellMeterTrack.Shade, new VtStyle(marker, default), default);
+
+    [Fact]
+    public void Shade_AWhiteMarkerOnCampbellsYellow_StaysWhiteBesideTheBlackLabel()
+    {
+        // Campbell yellow #C19C00: white (#F2F2F2) 2.3:1, black (#0C0C0C) 7.5:1. White is under 3:1, so it falls back, and
+        // black is the label's colour there (4.5:1 and black wins), so it is left out: the next best is white.
+        var labelled = ShadeMarker(SgrColor.Yellow, SgrColor.BrightWhite, "55%");
+        labelled.BackAt(5, 0).Glyph.ShouldBe('┃');
+        labelled.BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.BrightWhite.ToRgba());
+        for (var x = 0; x < 3; x++)
+        {
+            labelled.BackAt(x, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
+        }
+
+        ShadeMarker(SgrColor.Yellow, SgrColor.BrightWhite, null).BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.BrightWhite.ToRgba());
+    }
+
+    [Fact]
+    public void Shade_AWhiteMarkerOnGreenAndRed_KeepsWhite()
+    {
+        // Campbell green #13A10E: white 3.06:1. Red #C50F1F: white 5.42:1. Both pass, so the caller's colour stays.
+        ShadeMarker(SgrColor.Green, SgrColor.BrightWhite, "55%").BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.BrightWhite.ToRgba());
+        ShadeMarker(SgrColor.Red, SgrColor.BrightWhite, "55%").BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.BrightWhite.ToRgba());
+    }
+
+    [Fact]
+    public void Shade_ABlackMarkerOnYellow_KeepsBlackThoughItIsTheLabelsColour()
+    {
+        // Black on #C19C00 is 7.5:1, it passes, so it stays whatever the label takes.
+        ShadeMarker(SgrColor.Yellow, SgrColor.Black, "55%").BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
+    }
+
+    [Theory]
+    [InlineData(SgrColor.Yellow)]
+    [InlineData(SgrColor.BrightGreen)]
+    [InlineData(SgrColor.Cyan)]
+    public void Shade_WhereOnlyTheLabelsColourReaches3_TheMarkerTakesTheNextBest(SgrColor fill)
+    {
+        // On these Campbell fills only black reaches 3:1 (white 2.3:1 on yellow, under 3:1 on the others) and black is the
+        // label's colour, so the marker takes the best of the rest, which is under 3:1.
+        var marker = ShadeMarker(fill, SgrColor.BrightWhite, "55%").BackAt(5, 0).Style.Foreground;
+        marker.ShouldNotBe(SgrColor.Black.ToRgba());
+        marker.ShouldBe(SgrColor.BrightWhite.ToRgba());
+    }
+
+    [Fact]
+    public void Background_ABlackTrack_NoLongerGivesTheMarkerTheLabelsColour()
+    {
+        // Yellow fill #C19C00, track black: white is 2.3:1 so the marker falls back; it used to take the track (black, 7.5:1),
+        // which is the label's colour on the fill. Now it is white.
+        var buffer = Paint(TerminalPaletteTests.Campbell(), ColorMode.Sgr16, 1, 0.55, "55%", YellowFill, BlackTrack,
+            CellMeterTrack.Background, new VtStyle(SgrColor.BrightWhite, default));
+        buffer.BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.BrightWhite.ToRgba());
+        buffer.BackAt(0, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
+    }
+
     [Fact]
     public void ALineViewport_CarriesItsPalette()
     {
