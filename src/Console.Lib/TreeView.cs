@@ -469,12 +469,25 @@ public sealed class TreeView<TItem> : Widget where TItem : class, ITreeNode<TIte
         remaining -= 2;
         if (remaining <= 0) return;
 
+        var context = RowContext.Single(isSelected);
         var arranged = Layout.Engine.Arrange(
-            item.BuildNodeContent(RowContext.Single(isSelected)),
+            item.BuildNodeContent(context),
             new Rect<int>(indent + 2, viewportRow, remaining, 1),
             MeasureContext);
 
-        CellLayout.Paint(Viewport, arranged, drawFill: null, reverse);
+        // A Fill leaf is painted by the node (ITreeNode.PaintFill), clipped to the content slice after indent and
+        // twirl: CellMeter / CellGauge clip to the viewport only, and the scrollbar column is part of it. Under
+        // ColorMode.None the Fill's cells are not reversed (a reversed full block would read as empty).
+        var contentLeft = indent + 2;
+        CellLayout.Paint(Viewport, arranged, (fill, rect) =>
+        {
+            var left = Math.Max(rect.X, contentLeft);
+            var right = Math.Min(rect.X + rect.Width, contentLeft + remaining);
+            var top = Math.Max(rect.Y, viewportRow);
+            var bottom = Math.Min(rect.Y + rect.Height, viewportRow + 1);
+            if (right - left <= 0 || bottom - top <= 0) return;
+            item.PaintFill(Viewport, fill, new Rect<int>(left, top, right - left, bottom - top), context);
+        }, reverse);
         rowTrees.AddRange(arranged);
     }
 
