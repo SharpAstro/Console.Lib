@@ -42,7 +42,7 @@ public enum CellMeterTrack : byte
 /// track), so the marker reads on both whenever the fill reads against the track.
 /// </para>
 /// <para>
-/// <b>Label</b> (5.50, optional: no label paints exactly as 5.49). The value as text inside the bar, "33%", since a
+/// <b>Label</b> (5.50, optional: no label paints exactly as 5.49, except that a marker's fallback differs where the track was the label's colour on the fill, 5.52). The value as text inside the bar, "33%", since a
 /// bar alone cannot tell 90 % from 97 %. One character per cell, so a label of characters that are not one column
 /// wide (<see cref="VtText.RuneWidth"/>) is not drawn, nor one longer than the bar. It starts on the bar's first cell;
 /// if the marker falls inside that span it goes just past the marker; where it fits nowhere clear of the marker it is
@@ -59,7 +59,10 @@ public enum CellMeterTrack : byte
 /// terminal's background; the edge is rounded to a quarter cell (<c>round(fraction * width * 4)</c>) and drawn as
 /// ░ ▒ ▓; the track is ░ in the track colour (the track style's background, drawn as the glyph's colour). "On the fill"
 /// means at least two quarters covered. The marker on the fill has the fill colour as background and the marker
-/// colour, else the most contrasting of the track colour, black and white, at 3:1; on the track it has no background
+/// colour at 3:1 or better, else the most contrasting of the fill colour, the track colour, black and white that is not
+/// the colour a label takes on the fill (5.52; resolved for a fill cell whether or not a label is drawn, so the marker
+/// never changes with the label). A marker in the label's colour beside it reads as a second item, "55%" then the bar,
+/// not a mark on the bar; the next best may be under 3:1. On the track it has no background
 /// and the marker colour (the track colour if the marker style states none). A label goes on the fill if its whole span lies on whole cells (from the first
 /// cell, else just past the marker); else on the track, one plain ░ past the fill and the marker, so it reads as sitting
 /// in the track rather than as a caption pressed against the fill; else at the first span clear of the marker from the
@@ -99,7 +102,7 @@ public enum CellMeterTrack : byte
 /// </summary>
 public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
 {
-    /// <summary>Under this contrast the marker swaps to the other of fill and track.</summary>
+    /// <summary>Under this contrast the marker swaps to a fallback colour that is not the label's colour on the fill (5.52).</summary>
     private const double MarkerContrast = 3.0;
 
     /// <summary>Under this contrast a label cell's text takes the most contrasting of fill, track, black and white.</summary>
@@ -240,6 +243,11 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             var other = onFill ? trackColor : fillColor;
             var preferred = judge.Written(markerStyle.Foreground);
             var fg = judge.Contrast(preferred, bg) >= MarkerContrast ? preferred : other;
+            if (onFill && fg.Equals(LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor)))
+            {
+                // The track is the label's colour on the fill: the more contrasting of black and white that is not.
+                fg = MostContrastingExcept(judge, fillColor, fg, judge.Black, judge.White);
+            }
             cells[markerCell] = (new VtStyle(fg, bg).Apply(mode), '\u2503');
         }
 
@@ -286,9 +294,11 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             VtStyle pen;
             if (Covered(quarters, markerCell, 4) >= 2)
             {
+                // The label's colour on the fill, whether or not a label is drawn: the marker never takes it.
+                var labelOnFill = LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor);
                 var fg = preferred.Alpha != 0 && judge.Contrast(preferred, fillColor) >= MarkerContrast
                     ? preferred
-                    : MostContrasting(judge, fillColor, trackColor, judge.Black, judge.White);
+                    : MostContrastingExcept(judge, fillColor, labelOnFill, fillColor, trackColor, judge.Black, judge.White);
                 pen = new VtStyle(fg, fillColor);
             }
             else
@@ -418,6 +428,32 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var bestRatio = -1.0;
         foreach (var c in candidates)
         {
+            var ratio = judge.Contrast(c, background);
+            if (ratio > bestRatio)
+            {
+                best = c;
+                bestRatio = ratio;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// <see cref="MostContrasting"/> leaving out every candidate equal (as written) to <paramref name="excluded"/>; the
+    /// first candidate if that leaves none.
+    /// </summary>
+    private static RGBAColor32 MostContrastingExcept(Judge judge, RGBAColor32 background, RGBAColor32 excluded, params ReadOnlySpan<RGBAColor32> candidates)
+    {
+        var best = candidates[0];
+        var bestRatio = -1.0;
+        foreach (var c in candidates)
+        {
+            if (c.Equals(excluded))
+            {
+                continue;
+            }
+
             var ratio = judge.Contrast(c, background);
             if (ratio > bestRatio)
             {
