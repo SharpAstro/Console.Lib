@@ -55,4 +55,15 @@ public interface ITreeNode<TSelf> where TSelf : class, ITreeNode<TSelf>
     /// see <see cref="IRowLayout.BuildRow"/> for why that obligation moved out of the implementation.
     /// </summary>
     Layout.Node BuildNodeContent(in RowContext context);
+
+    /// <summary>
+    /// Paints one <see cref="Layout.Content.Fill"/> leaf of this node's row, so a <see cref="CellMeter"/> or
+    /// <see cref="CellGauge"/> can sit in a tree row (Console.Lib #129). The contract is that of
+    /// <see cref="IRowLayout.PaintFill"/>: called once per Fill leaf of a visible node during <c>Render</c>,
+    /// <paramref name="rect"/> is viewport-relative and clipped to the content slice after indent and twirl (never
+    /// the scrollbar column), leaves are told apart by <c>fill.Key</c>, a hidden or scrolled-out node is not
+    /// called, and the default paints nothing. A base class implementing this interface must declare a virtual
+    /// forwarder for derived types to override it.
+    /// </summary>
+    void PaintFill(ITerminalViewport viewport, Layout.Content.Fill fill, Rect<int> rect, in RowContext context) { }
 }
