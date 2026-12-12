@@ -211,5 +211,6 @@ public sealed class ScrollableListRowFillTests
         Enumerable.Range(0, 3).All(x => b.BackAt(x, 0).Reverse).ShouldBeTrue(screen);
         Enumerable.Range(0, 3).Any(x => b.BackAt(x, 1).Reverse).ShouldBeFalse(screen);
         Enumerable.Range(r.X, r.Width).Any(x => IsMeterGlyph(b.BackAt(x, 0).Glyph)).ShouldBeTrue(screen);
+        Enumerable.Range(r.X, r.Width).Any(x => b.BackAt(x, 0).Reverse).ShouldBeFalse(screen);
     }
 }

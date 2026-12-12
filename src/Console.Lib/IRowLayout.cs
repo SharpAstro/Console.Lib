@@ -86,8 +86,10 @@ public interface IRowLayout
     /// <see cref="CellGauge"/> can sit in a list row with the row's data staying on the row and no host paint
     /// pass (Console.Lib #129).
     /// <para>
-    /// Called once per Fill leaf of a visible row during <c>Render</c>, after the row's tree is painted and
-    /// before the scrollbar. <paramref name="rect"/> is viewport-relative and already clipped to the row's
+    /// Called once per Fill leaf of a visible row during <c>Render</c>, from inside the row's own paint: the
+    /// layout walk calls it as it reaches each Fill leaf, in tree order, so text leaves earlier in the row are
+    /// already painted and later ones are not yet. It runs before the scrollbar column is written.
+    /// <paramref name="rect"/> is viewport-relative and already clipped to the row's
     /// content (never the scrollbar column), so it can be narrower than the arranged rect when the row
     /// overflows. A row tells its leaves apart by <c>fill.Key</c>. A row scrolled out of view is not called.
     /// </para>
