@@ -60,12 +60,21 @@ public enum CellMeterTrack : byte
 /// ░ ▒ ▓; the track is ░ in the track colour (the track style's background, drawn as the glyph's colour). "On the fill"
 /// means at least two quarters covered. The marker on the fill has the fill colour as background and the marker
 /// colour, else the most contrasting of the track colour, black and white, at 3:1; on the track it has no background
-/// and the marker colour (the track colour if the marker style states none), since nothing can be judged against a
-/// background the terminal chooses. A label goes on the fill if its whole span lies on whole cells (from the first
+/// and the marker colour (the track colour if the marker style states none). A label goes on the fill if its whole span lies on whole cells (from the first
 /// cell, else just past the marker); else on the track, one plain ░ past the fill and the marker, so it reads as sitting
 /// in the track rather than as a caption pressed against the fill; else at the first span clear of the marker from the
 /// fill's edge (never the first cell), touching what is before it. On the fill its colour follows the label rule above;
-/// on the track it takes the track colour, as the ░ cells around it do.
+/// on the track it takes the track colour, as the ░ cells around it do. On the track nothing is judged unless the
+/// viewport's palette knows the terminal's background (below); then a marker under 3:1 on it takes the most
+/// contrasting of the track colour, black and white, and a label under 4.5:1 the most contrasting of the fill colour,
+/// the track colour, black and white.
+/// </para>
+/// <para>
+/// <b>Contrast is judged on the colours the terminal shows</b> (5.51): the viewport's <see cref="ITerminalViewport.Palette"/>.
+/// Under <see cref="ColorMode.Sgr16"/> a colour is written as its nearest nominal colour, since the escape names one of
+/// the 16 slots, and judged as the terminal's palette shows that slot: Windows Terminal's Campbell shows yellow as
+/// #C19C00, where black text has 8:1, not the nominal #AA5500, where it has 4.0:1. With
+/// <see cref="TerminalPalette.Nominal"/>, the default, the two are the same and the meter paints as in 5.50.
 /// </para>
 /// <para>
 /// <b>Glyph coverage</b> (checked 2026-12-12 with fontTools against C:\Windows\Fonts): Cascadia Mono and
@@ -96,8 +105,8 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
     /// <summary>Under this contrast a label cell's text takes the most contrasting of fill, track, black and white.</summary>
     private const double LabelContrast = 4.5;
 
-    private static readonly RGBAColor32 Black = new(0x00, 0x00, 0x00, 0xff);
-    private static readonly RGBAColor32 White = new(0xff, 0xff, 0xff, 0xff);
+    private static readonly RGBAColor32 BlackC = new(0x00, 0x00, 0x00, 0xff);
+    private static readonly RGBAColor32 WhiteC = new(0xff, 0xff, 0xff, 0xff);
 
     /// <summary>The shade track's edge glyph, by quarters of the cell filled (0 is never drawn).</summary>
     private const string Shades = " ░▒▓";
@@ -164,20 +173,50 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             return;
         }
 
-        var mode = viewport.ColorMode;
+        var judge = new Judge(viewport.Palette, viewport.ColorMode);
         var cells = trackForm == CellMeterTrack.Shade
-            ? ShadeCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, mode)
-            : BackgroundCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, mode);
+            ? ShadeCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, judge)
+            : BackgroundCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, judge);
         CellRows.Write(viewport, rect, i => cells[i]);
     }
 
-    private static (string Pen, char Glyph)[] BackgroundCells(int width, double fraction, double? marker,
-        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, ColorMode mode)
+    /// <summary>
+    /// Colours as written and as shown. Under Sgr16 a colour is written as its nearest of the 16 nominal colours (the
+    /// escape names a slot), and the terminal shows its palette's colour for that slot, so contrast is judged on
+    /// <see cref="TerminalPalette.Shown"/> while the cells keep the written colour. With
+    /// <see cref="TerminalPalette.Nominal"/> the two are the same, which is how the meter judged before 5.51.
+    /// </summary>
+    private readonly struct Judge(TerminalPalette palette, ColorMode mode)
     {
-        // Judge contrast on the colours the terminal will show: under Sgr16 each colour is snapped to its nearest
-        // of the 16, so a pair that clears 3:1 as written can fall under it once shown (and the reverse).
-        var fillColor = Shown(fill.Foreground, mode);
-        var trackColor = Shown(track.Background, mode);
+        public ColorMode Mode => mode;
+
+        /// <summary>The terminal's background where a cell states none, when it is known.</summary>
+        public RGBAColor32? Screen => palette.Background;
+
+        /// <summary>The colour as an escape in this mode carries it.</summary>
+        public RGBAColor32 Written(RGBAColor32 c)
+            => mode == ColorMode.Sgr16 && c.Alpha != 0 ? SgrColorExtensions.NearestSgrColor(c).ToRgba() : c;
+
+        /// <summary>Contrast of two written colours, as the terminal shows them.</summary>
+        public double Contrast(RGBAColor32 a, RGBAColor32 b)
+            => RGBAColor32.ContrastRatio(palette.Shown(a, mode), palette.Shown(b, mode));
+
+        /// <summary>Contrast of a written colour on the terminal's own background.</summary>
+        public double ContrastOn(RGBAColor32 ink, RGBAColor32 screen) => RGBAColor32.ContrastRatio(palette.Shown(ink, mode), screen);
+
+        /// <summary>Black and white as written in this mode.</summary>
+        public RGBAColor32 Black => Written(BlackC);
+
+        /// <inheritdoc cref="Black"/>
+        public RGBAColor32 White => Written(WhiteC);
+    }
+
+    private static (string Pen, char Glyph)[] BackgroundCells(int width, double fraction, double? marker,
+        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, Judge judge)
+    {
+        var mode = judge.Mode;
+        var fillColor = judge.Written(fill.Foreground);
+        var trackColor = judge.Written(track.Background);
 
         var eighths = (int)Math.Round(Clamp01(fraction) * width * 8, MidpointRounding.AwayFromZero);
         var whole = eighths / 8;
@@ -199,19 +238,19 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             var onFill = Covered(eighths, markerCell, 8) >= 4;
             var bg = onFill ? fillColor : trackColor;
             var other = onFill ? trackColor : fillColor;
-            var preferred = Shown(markerStyle.Foreground, mode);
-            var fg = RGBAColor32.ContrastRatio(preferred, bg) >= MarkerContrast ? preferred : other;
+            var preferred = judge.Written(markerStyle.Foreground);
+            var fg = judge.Contrast(preferred, bg) >= MarkerContrast ? preferred : other;
             cells[markerCell] = (new VtStyle(fg, bg).Apply(mode), '\u2503');
         }
 
         var at = PlaceLabel(label, width, markerCell, CellMeterTrack.Background, whole, trackStart: 0);
         if (at >= 0)
         {
-            var ink = Shown(labelStyle.Foreground, mode);
+            var ink = judge.Written(labelStyle.Foreground);
             for (var k = 0; k < label!.Length; k++)
             {
                 var bg = Covered(eighths, at + k, 8) >= 4 ? fillColor : trackColor;
-                cells[at + k] = (new VtStyle(LabelInk(ink, bg, fillColor, trackColor, mode), bg).Apply(mode), label[k]);
+                cells[at + k] = (new VtStyle(LabelInk(judge, ink, bg, fillColor, trackColor), bg).Apply(mode), label[k]);
             }
         }
 
@@ -219,10 +258,11 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
     }
 
     private static (string Pen, char Glyph)[] ShadeCells(int width, double fraction, double? marker,
-        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, ColorMode mode)
+        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, Judge judge)
     {
-        var fillColor = Shown(fill.Foreground, mode);
-        var trackColor = Shown(track.Background, mode);
+        var mode = judge.Mode;
+        var fillColor = judge.Written(fill.Foreground);
+        var trackColor = judge.Written(track.Background);
 
         var quarters = (int)Math.Round(Clamp01(fraction) * width * 4, MidpointRounding.AwayFromZero);
         var whole = quarters / 4;
@@ -242,18 +282,23 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var markerCell = MarkerCell(marker, width);
         if (markerCell >= 0)
         {
-            var preferred = Shown(markerStyle.Foreground, mode);
+            var preferred = judge.Written(markerStyle.Foreground);
             VtStyle pen;
             if (Covered(quarters, markerCell, 4) >= 2)
             {
-                var fg = preferred.Alpha != 0 && RGBAColor32.ContrastRatio(preferred, fillColor) >= MarkerContrast
+                var fg = preferred.Alpha != 0 && judge.Contrast(preferred, fillColor) >= MarkerContrast
                     ? preferred
-                    : MostContrasting(fillColor, trackColor, Shown(Black, mode), Shown(White, mode));
+                    : MostContrasting(judge, fillColor, trackColor, judge.Black, judge.White);
                 pen = new VtStyle(fg, fillColor);
             }
             else
             {
-                pen = new VtStyle(preferred.Alpha != 0 ? preferred : trackColor, default);
+                // On the track the terminal's background is under it: judged when the palette knows it.
+                var wanted = preferred.Alpha != 0 ? preferred : trackColor;
+                var fg = judge.Screen is not { } screen || judge.ContrastOn(wanted, screen) >= MarkerContrast
+                    ? wanted
+                    : MostContrastingOnScreen(judge, screen, trackColor, judge.Black, judge.White);
+                pen = new VtStyle(fg, default);
             }
 
             cells[markerCell] = (pen.Apply(mode), '\u2503');
@@ -262,12 +307,24 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var at = PlaceLabel(label, width, markerCell, CellMeterTrack.Shade, whole, trackStart: whole + (part > 0 ? 1 : 0));
         if (at >= 0)
         {
-            var ink = Shown(labelStyle.Foreground, mode);
+            var ink = judge.Written(labelStyle.Foreground);
             for (var k = 0; k < label!.Length; k++)
             {
-                var pen = Covered(quarters, at + k, 4) >= 2
-                    ? new VtStyle(LabelInk(ink, fillColor, fillColor, trackColor, mode), fillColor)
-                    : new VtStyle(trackColor, default);
+                VtStyle pen;
+                if (Covered(quarters, at + k, 4) >= 2)
+                {
+                    pen = new VtStyle(LabelInk(judge, ink, fillColor, fillColor, trackColor), fillColor);
+                }
+                else
+                {
+                    // On the track: the track's colour, as the ░ around it, unless the palette knows the background
+                    // and the track's colour has under 4.5:1 on it.
+                    var fg = judge.Screen is not { } screen || judge.ContrastOn(trackColor, screen) >= LabelContrast
+                        ? trackColor
+                        : MostContrastingOnScreen(judge, screen, fillColor, trackColor, judge.Black, judge.White);
+                    pen = new VtStyle(fg, default);
+                }
+
                 cells[at + k] = (pen.Apply(mode), label[k]);
             }
         }
@@ -349,22 +406,37 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
     }
 
     /// <summary>The label's text colour on <paramref name="background"/>: the preferred colour at 4.5:1, else the most contrasting.</summary>
-    private static RGBAColor32 LabelInk(RGBAColor32 preferred, RGBAColor32 background, RGBAColor32 fill, RGBAColor32 track, ColorMode mode)
-        => preferred.Alpha != 0 && RGBAColor32.ContrastRatio(preferred, background) >= LabelContrast
+    private static RGBAColor32 LabelInk(Judge judge, RGBAColor32 preferred, RGBAColor32 background, RGBAColor32 fill, RGBAColor32 track)
+        => preferred.Alpha != 0 && judge.Contrast(preferred, background) >= LabelContrast
             ? preferred
-            : MostContrastingOn(background, fill, track, Shown(Black, mode), Shown(White, mode));
+            : MostContrasting(judge, background, fill, track, judge.Black, judge.White);
 
-    /// <summary>Of <paramref name="track"/>, <paramref name="black"/> and <paramref name="white"/>, the one with the most contrast against <paramref name="background"/>.</summary>
-    private static RGBAColor32 MostContrasting(RGBAColor32 background, RGBAColor32 track, RGBAColor32 black, RGBAColor32 white)
-        => MostContrastingOn(background, track, black, white);
-
-    private static RGBAColor32 MostContrastingOn(RGBAColor32 background, params ReadOnlySpan<RGBAColor32> candidates)
+    /// <summary>Of <paramref name="candidates"/>, the one with the most contrast against <paramref name="background"/> as shown.</summary>
+    private static RGBAColor32 MostContrasting(Judge judge, RGBAColor32 background, params ReadOnlySpan<RGBAColor32> candidates)
     {
         var best = candidates[0];
         var bestRatio = -1.0;
         foreach (var c in candidates)
         {
-            var ratio = RGBAColor32.ContrastRatio(c, background);
+            var ratio = judge.Contrast(c, background);
+            if (ratio > bestRatio)
+            {
+                best = c;
+                bestRatio = ratio;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Of <paramref name="candidates"/>, the one with the most contrast on the terminal's own background.</summary>
+    private static RGBAColor32 MostContrastingOnScreen(Judge judge, RGBAColor32 screen, params ReadOnlySpan<RGBAColor32> candidates)
+    {
+        var best = candidates[0];
+        var bestRatio = -1.0;
+        foreach (var c in candidates)
+        {
+            var ratio = judge.ContrastOn(c, screen);
             if (ratio > bestRatio)
             {
                 best = c;
@@ -380,10 +452,6 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
 
     /// <summary>How much of <paramref name="cell"/> the fill covers, in <paramref name="perCell"/>ths of a cell.</summary>
     private static int Covered(int units, int cell, int perCell) => Math.Clamp(units - cell * perCell, 0, perCell);
-
-    /// <summary>The colour a terminal in <paramref name="mode"/> shows for <paramref name="c"/>; unstated (alpha 0) stays as is.</summary>
-    private static RGBAColor32 Shown(RGBAColor32 c, ColorMode mode)
-        => mode == ColorMode.Sgr16 && c.Alpha != 0 ? SgrColorExtensions.NearestSgrColor(c).ToRgba() : c;
 
     private static double Clamp01(double v) => double.IsNaN(v) ? 0 : Math.Clamp(v, 0, 1);
 }

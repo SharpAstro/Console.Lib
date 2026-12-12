@@ -96,6 +96,15 @@
     <PackageReference Include="SharpAstro.Codecs" />
   </ItemGroup>
 
+  <!--
+    SharpAstro.AppShell, for the desktop's light/dark mode: a Windows Terminal profile's scheme can be a light/dark pair
+    that follows Windows (TerminalPalette.FromEnvironment). Always the package: the Debug twin takes it too, and no
+    AppShell change is ever needed in step with this library.
+  -->
+  <ItemGroup>
+    <PackageReference Include="SharpAstro.AppShell" />
+  </ItemGroup>
+
 
   <!--
     The LALR.CC source generator + YamlDotNet build dependency + the

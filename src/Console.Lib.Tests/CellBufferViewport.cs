@@ -14,8 +14,11 @@ namespace Console.Lib.Tests;
 /// </para>
 /// </summary>
 internal sealed class CellBufferViewport(
-    CellBuffer buffer, int width, int height, ColorMode mode = ColorMode.Sgr16, CellIconStyle icons = CellIconStyle.Plain) : ITerminalViewport
+    CellBuffer buffer, int width, int height, ColorMode mode = ColorMode.Sgr16, CellIconStyle icons = CellIconStyle.Plain,
+    TerminalPalette? palette = null) : ITerminalViewport
 {
+    public TerminalPalette Palette => palette ?? TerminalPalette.Nominal;
+
     public (int Column, int Row) Offset => (0, 0);
 
     public (int Width, int Height) Size => (width, height);
