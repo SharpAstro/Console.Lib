@@ -34,6 +34,8 @@
          with NU1010 — add the pin back then, tracking DIR.Lib's. -->
     <!-- Image-codec facade for markdown inline-image decode (ImageCodecs); pulls PNG/JPEG in lockstep. -->
     <PackageVersion Include="SharpAstro.Codecs" Version="3.14.*" />
+    <!-- The desktop's light/dark mode, for a Windows Terminal scheme pair that follows the system (TerminalPalette). -->
+    <PackageVersion Include="SharpAstro.AppShell" Version="1.9.*" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />

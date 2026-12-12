@@ -25,10 +25,22 @@ public sealed class LineViewport : ITerminalViewport
     /// <param name="width">The viewport's width in cells, which a painter lays out against.</param>
     /// <param name="colorMode">The escapes the painters write: <see cref="ColorMode.Sgr16"/> by default, the theme's own 16 colours.</param>
     public LineViewport(int width, ColorMode colorMode = ColorMode.Sgr16)
+        : this(width, colorMode, palette: null)
+    {
+    }
+
+    /// <param name="width">The viewport's width in cells, which a painter lays out against.</param>
+    /// <param name="colorMode">The escapes the painters write, such as <see cref="ColorMode.Sgr16"/>, the theme's own 16 colours.</param>
+    /// <param name="palette">
+    /// The colours the terminal shows, which painters judge contrast on; null is <see cref="TerminalPalette.Nominal"/>.
+    /// A program that cannot ask its terminal passes <see cref="TerminalPalette.FromEnvironment"/>.
+    /// </param>
+    public LineViewport(int width, ColorMode colorMode, TerminalPalette? palette)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(width);
         _width = width;
         ColorMode = colorMode;
+        Palette = palette ?? TerminalPalette.Nominal;
     }
 
     public (int Column, int Row) Offset => (0, 0);
@@ -38,6 +50,8 @@ public sealed class LineViewport : ITerminalViewport
     public TermCell CellSize => new(10, 20);
 
     public ColorMode ColorMode { get; }
+
+    public TerminalPalette Palette { get; }
 
     public void SetCursorPosition(int left, int top)
     {
