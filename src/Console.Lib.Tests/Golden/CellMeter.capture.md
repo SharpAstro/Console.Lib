@@ -467,6 +467,12 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
 
+| marker on the fill | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell | #ffffff | #55ff55 | 1.33 | 3.0 |
+| 62 %, marker on the fill | #ffffff | #55ff55 | 1.33 | 3.0 |
+| 97 %, marker on the fill | #ffffff | #55ff55 | 1.33 | 3.0 |
+
 ### Sgr16, light palette
 
 ```
@@ -489,6 +495,12 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '9' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
 | 97 %, marker on the fill: '7' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+
+| marker on the fill | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell | #000000 | #0000aa | 1.58 | 3.0 |
+| 62 %, marker on the fill | #000000 | #0000aa | 1.58 | 3.0 |
+| 97 %, marker on the fill | #000000 | #0000aa | 1.58 | 3.0 |
 
 ### TrueColor, dark palette
 
@@ -513,6 +525,12 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
 
+| marker on the fill | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell | #ffffff | #d97757 | 3.12 | 3.0 |
+| 62 %, marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
+| 97 %, marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
+
 ### TrueColor, light palette
 
 ```
@@ -535,3 +553,9 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '9' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
 | 97 %, marker on the fill: '7' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+
+| marker on the fill | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell | #1a1a1a | #c4502f | 3.76 | 3.0 |
+| 62 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | 3.0 |
+| 97 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | 3.0 |

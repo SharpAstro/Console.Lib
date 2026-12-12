@@ -231,11 +231,12 @@ public class CellMeterLabelTests
     [Fact]
     public void Shade_MarkerOnTheFill_IsANotchOnTheFillColour()
     {
-        // The fill's own colour is 1:1 on the fill: the marker takes the most contrasting of track, black and white.
+        // The fill's own colour is 1:1 on the fill: the marker takes the most contrasting of fill, track, black and white
+        // that is not the label's colour there (black, 5.8:1 beats white 3.2:1 for a label), so white (5.52).
         var c = Shade(10, 0.8, 0.3, markerStyle: new VtStyle(FillC, default)).BackAt(3, 0);
         c.Glyph.ShouldBe('┃');
         c.Style.Background.ShouldBe(FillC);
-        c.Style.Foreground.ShouldBe(BlackC);
+        c.Style.Foreground.ShouldBe(WhiteC);
     }
 
     [Fact]

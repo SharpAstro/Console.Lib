@@ -419,6 +419,30 @@ public sealed class CellMeterCaptureTests
 
             sb.Append("```\n\n");
             AppendLabelTable(sb, frames.SelectMany(f => f.Measures));
+            AppendShadeMarkerTable(sb, mode, p);
+        }
+    }
+
+    /// <summary>The marker cells the shade cases put on the fill (5.52): it never takes the colour the label takes there.</summary>
+    private static void AppendShadeMarkerTable(StringBuilder sb, ColorMode mode, LabelPalette p)
+    {
+        sb.Append("\n| marker on the fill | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+        foreach (var c in ShadeCases)
+        {
+            var buffer = new CellBuffer { ColorMode = mode };
+            buffer.Resize(10, 1);
+            var viewport = new CellBufferViewport(buffer, 10, 1, mode);
+            CellMeter.Paint(viewport, new Rect<int>(0, 0, 10, 1), c.Fraction, c.Marker, new VtStyle(p.Fill, default), new VtStyle(p.Fill, p.Fill),
+                new VtStyle(p.Marker, default), c.Label, new VtStyle(p.Ink, default), CellMeterTrack.Shade);
+            for (var x = 0; x < 10; x++)
+            {
+                var cell = buffer.BackAt(x, 0);
+                if (cell.Glyph == '\u2503' && cell.Style.Background.Alpha != 0)
+                {
+                    sb.Append(CultureInfo.InvariantCulture,
+                        $"| {c.Key} | {Hex(cell.Style.Foreground)} | {Hex(cell.Style.Background)} | {RGBAColor32.ContrastRatio(cell.Style.Foreground, cell.Style.Background):0.00} | 3.0 |\n");
+                }
+            }
         }
     }
 
