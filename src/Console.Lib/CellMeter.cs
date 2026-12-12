@@ -73,7 +73,7 @@ public enum CellMeterTrack : byte
 /// <b>Contrast is judged on the colours the terminal shows</b> (5.51): the viewport's <see cref="ITerminalViewport.Palette"/>.
 /// Under <see cref="ColorMode.Sgr16"/> a colour is written as its nearest nominal colour, since the escape names one of
 /// the 16 slots, and judged as the terminal's palette shows that slot: Windows Terminal's Campbell shows yellow as
-/// #C19C00, where black text has 8:1, not the nominal #AA5500, where it has 4.0:1. With
+/// #C19C00, where black text (slot Black, #0C0C0C) has 7.5:1, not the nominal #AA5500, where it has 4.0:1. With
 /// <see cref="TerminalPalette.Nominal"/>, the default, the two are the same and the meter paints as in 5.50.
 /// </para>
 /// <para>

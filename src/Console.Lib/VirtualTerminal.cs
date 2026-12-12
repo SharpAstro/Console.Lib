@@ -149,10 +149,17 @@ public sealed class VirtualTerminal : IVirtualTerminal
         // extra round trip: a terminal answers in order, what it does not know it leaves unanswered, and DA1, which
         // every terminal answers, comes last. The reply is read until DA1's own end, not to the first 'c': an OSC
         // answer such as rgb:cccc/cccc/cccc has 'c' in it as a hex digit.
+        if (OperatingSystem.IsWindows())
+        {
+            // Classic conhost prints an escape it is not processing as text, and the queries are about 540 bytes;
+            // the alternate screen only switches processing on later. Windows Terminal and ConPTY have it already.
+            WindowsConsoleInput.EnableVirtualTerminalOutput(StandardStream.Output);
+        }
+
         var daResponse = await GetControlSequenceResponseAsync(
             TerminalPalette.Queries + QuerySynchronizedOutputEscape + "\e[0c", EndsWithDeviceAttributes);
         var asked = TerminalPalette.FromReplies(daResponse, out daResponse);
-        _palette = asked ?? (_fixedColorMode is null ? TerminalPalette.FromEnvironment() : TerminalPalette.Nominal);
+        _palette = asked ?? TerminalPalette.FromEnvironment();
         (_sync2026, daResponse) = ParseSynchronizedOutputReply(daResponse);
         _deviceCapabilities = [.. daResponse
                 .TrimStart('\e', '[', '?')
@@ -211,7 +218,8 @@ public sealed class VirtualTerminal : IVirtualTerminal
 
     /// <summary>
     /// The colours this terminal shows: what it answered at <see cref="InitAsync"/> (OSC 4, 10 and 11), else
-    /// <see cref="TerminalPalette.FromEnvironment"/>; <see cref="TerminalPalette.Nominal"/> before then. Its
+    /// <see cref="TerminalPalette.FromEnvironment"/>; <see cref="TerminalPalette.Nominal"/> before then, and when
+    /// output is redirected (nothing is asked, and the colours a file shows are not a terminal's). Its
     /// <see cref="TerminalPalette.Description"/> says which, for the app's log.
     /// </summary>
     public TerminalPalette Palette => _palette;
@@ -1039,15 +1047,19 @@ public sealed class VirtualTerminal : IVirtualTerminal
     /// Reads a terminal reply up to <paramref name="terminator"/>. Waits for the first byte, then keeps polling
     /// (no spin: each empty poll awaits <paramref name="delay"/>) until the terminator arrives or
     /// <c>maxIdlePolls</c> consecutive empty polls pass since the last byte, so a reply split over several
-    /// writes (DECRQM then DA1) is read whole.
+    /// writes (DECRQM then DA1) is read whole. Once a first byte has arrived the terminal is known to be answering,
+    /// so the rest is waited for up to <c>maxIdlePollsOnceReplying</c> polls (a slow link such as ssh or tmux
+    /// delivers the 18 palette answers and DA1 spread out; giving up early would leave them to be read as typed keys).
     /// </summary>
     internal static Task<string> ReadResponseAsync(
         char terminator,
         Func<bool> keyAvailable,
         Func<char> readKey,
         Func<TimeSpan, Task> delay,
-        int maxIdlePolls = 10)
-        => ReadResponseAsync(reply => reply[^1] == terminator, keyAvailable, readKey, delay, maxIdlePolls);
+        int maxIdlePolls = 10,
+        int maxIdlePollsOnceReplying = 50)
+        => ReadResponseAsync(reply => reply[^1] == terminator, keyAvailable, readKey, delay, maxIdlePolls,
+            maxIdlePollsOnceReplying);
 
     /// <summary>
     /// As the overload taking a terminator, but done when <paramref name="isComplete"/> says the reply read so far is
@@ -1058,11 +1070,12 @@ public sealed class VirtualTerminal : IVirtualTerminal
         Func<bool> keyAvailable,
         Func<char> readKey,
         Func<TimeSpan, Task> delay,
-        int maxIdlePolls = 10)
+        int maxIdlePolls = 10,
+        int maxIdlePollsOnceReplying = 50)
     {
         var response = new StringBuilder();
         var idle = 0;
-        while (idle < maxIdlePolls)
+        while (idle < (response.Length > 0 ? Math.Max(maxIdlePolls, maxIdlePollsOnceReplying) : maxIdlePolls))
         {
             if (keyAvailable())
             {

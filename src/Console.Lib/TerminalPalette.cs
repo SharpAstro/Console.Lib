@@ -22,8 +22,8 @@ public enum TerminalPaletteSource : byte
 /// <summary>
 /// The colours a terminal actually shows: its 16 colours, which a theme sets (Windows Terminal's Campbell shows SGR 33
 /// as #C19C00, not the nominal #AA5500), and its default foreground and background. Contrast judged on the nominal
-/// colours can pick the wrong side: black text on yellow has 4.0:1 against #AA5500, so white wins there, but 8:1
-/// against Campbell's #C19C00, where white has 2.6:1.
+/// colours can pick the wrong side: black text on yellow has 4.0:1 against #AA5500, so white wins there, but against
+/// Campbell's #C19C00 slot Black (#0C0C0C) has 7.5:1 and slot BrightWhite (#F2F2F2) 2.3:1.
 /// <para>
 /// A painter writes 16-colour escapes by the nominal colours as before (an escape names a slot, not a colour) and
 /// judges contrast on <see cref="Shown"/>, what the terminal draws for that slot. With <see cref="Nominal"/> that is
