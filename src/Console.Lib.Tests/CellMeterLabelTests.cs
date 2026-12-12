@@ -120,10 +120,12 @@ public class CellMeterLabelTests
     [InlineData(0.33, 0.55)]
     [InlineData(0.62, 0.4)]
     [InlineData(1.0, 1.0)]
-    public void NoLabel_PaintsExactlyAsThe549Overload(double fraction, double? marker)
+    public void NullEmptyAndAbsentLabel_PaintIdentically(double fraction, double? marker)
     {
         foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor, ColorMode.None })
         {
+            // 'Absent' is the 7-argument overload, which delegates to the label overload; that the no-label paint is
+            // still the 5.49 paint is pinned by the unchanged 5.49 sections of Golden/CellMeter.capture.md.
             var before = new CellBuffer { ColorMode = mode };
             before.Resize(20, 1);
             CellMeter.Paint(new CellBufferViewport(before, 20, 1, mode), new Rect<int>(0, 0, 20, 1), fraction, marker, Fill, Track, Marker);
@@ -158,8 +160,9 @@ public class CellMeterLabelTests
     [Fact]
     public void Sgr16_JudgesTheInkOnTheColourItShows()
     {
-        // #707070 as written has 4.6:1 on a #00a0a0-ish teal; shown under Sgr16 it is bright black (#555555) on cyan
-        // (#00aaaa), 2.4:1, so it falls back to the most contrasting of the four.
+        // Ink #e0e0e0 on fill #006060: as written that is about 5.6:1, so it would be kept. Under Sgr16 the terminal
+        // shows #006060 as cyan #00aaaa and #e0e0e0 as bright white, 2.86:1, so it must fall back to the most
+        // contrasting of the four. Keeping it would mean the judgement used the written colours.
         var fill = new VtStyle(new RGBAColor32(0x00, 0x60, 0x60, 0xff), SgrColor.Black.ToRgba());
         var b = Paint(10, 1, null, "99%", mode: ColorMode.Sgr16, fill: fill, ink: new VtStyle(new RGBAColor32(0xe0, 0xe0, 0xe0, 0xff), default));
         var c = b.BackAt(0, 0);
