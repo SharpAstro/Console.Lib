@@ -80,4 +80,29 @@ public interface IRowLayout
     /// implementation states structure and colour and never pads, truncates, or emits an escape code.
     /// </summary>
     Layout.Node BuildRow(in RowContext context);
+
+    /// <summary>
+    /// Paints one <see cref="Layout.Content.Fill"/> leaf of this row, so a <see cref="CellMeter"/> or
+    /// <see cref="CellGauge"/> can sit in a list row with the row's data staying on the row and no host paint
+    /// pass (Console.Lib #129).
+    /// <para>
+    /// Called once per Fill leaf of a visible row during <c>Render</c>, after the row's tree is painted and
+    /// before the scrollbar. <paramref name="rect"/> is viewport-relative and already clipped to the row's
+    /// content (never the scrollbar column), so it can be narrower than the arranged rect when the row
+    /// overflows. A row tells its leaves apart by <c>fill.Key</c>. A row scrolled out of view is not called.
+    /// </para>
+    /// <para>
+    /// Under <see cref="ColorMode.None"/> the cursor row stays reverse video for its text leaves; the Fill's
+    /// cells are what this method paints, not reversed (the cell rows start each line with a reset, and a
+    /// reversed full block would read as empty).
+    /// </para>
+    /// <para>
+    /// The default paints nothing, so a Fill leaf in a row that does not override it stays blank as before.
+    /// A type that implements <see cref="IRowLayout"/> in a base class (TianWen's
+    /// <c>abstract record InfoRowItem : IRowLayout</c>) and wants derived rows to paint must declare
+    /// <c>public virtual void PaintFill(...) { }</c> in the base, because a derived class's public method does
+    /// not implement the interface's default member by itself.
+    /// </para>
+    /// </summary>
+    void PaintFill(ITerminalViewport viewport, Layout.Content.Fill fill, Rect<int> rect, in RowContext context) { }
 }
