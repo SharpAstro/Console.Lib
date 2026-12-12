@@ -151,4 +151,26 @@ public class LineViewportTests
 
     [Fact]
     public void ANegativeWidthIsRefused() => Should.Throw<ArgumentOutOfRangeException>(() => new LineViewport(-1));
+
+    [Fact]
+    public void PaintingMetersIntoALine_SkipsEscapesPadsTheGapAndRefusesGoingBack()
+    {
+        var fill = new VtStyle(SgrColor.Green, SgrColor.Black);
+        var track = new VtStyle(SgrColor.Black, SgrColor.Black);
+        var marker = new VtStyle(SgrColor.White, SgrColor.Black);
+        var line = new LineViewport(20);
+        CellMeter.Paint(line, new DIR.Lib.Rect<int>(0, 0, 6, 1), 0.5, null, fill, track, marker);
+        var first = line.ToString();
+        VtText.Width(first).ShouldBe(6);
+        first.ShouldContain("\e[");
+
+        CellMeter.Paint(line, new DIR.Lib.Rect<int>(12, 0, 6, 1), 0.5, null, fill, track, marker);
+        var both = line.ToString();
+        VtText.Width(both).ShouldBe(18);                       // 6 + a 6-column gap + 6, escapes taking none
+        both.ShouldStartWith(first);
+        both.Substring(first.Length, 6).ShouldBe("      ");    // the gap is plain spaces
+
+        Should.Throw<InvalidOperationException>(
+            () => CellMeter.Paint(line, new DIR.Lib.Rect<int>(12, 0, 6, 1), 0.5, null, fill, track, marker));
+    }
 }
