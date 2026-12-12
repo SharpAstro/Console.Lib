@@ -423,10 +423,14 @@ public sealed class CellMeterCaptureTests
         }
     }
 
-    /// <summary>The marker cells the shade cases put on the fill (5.52): it never takes the colour the label takes there.</summary>
+    /// <summary>
+    /// The marker cells the shade cases put on the fill (5.52): it never takes the colour the label takes there. The
+    /// last column says which rule decided the colour, since a marker is not held to a threshold the way a label is:
+    /// the caller's colour is kept at 3:1 or better, and under that the next best is taken even when it is under 3:1 too.
+    /// </summary>
     private static void AppendShadeMarkerTable(StringBuilder sb, ColorMode mode, LabelPalette p)
     {
-        sb.Append("\n| marker on the fill | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+        sb.Append("\n| marker on the fill | ink | background | ratio | colour |\n|---|---|---|---|---|\n");
         foreach (var c in ShadeCases)
         {
             var buffer = new CellBuffer { ColorMode = mode };
@@ -439,8 +443,15 @@ public sealed class CellMeterCaptureTests
                 var cell = buffer.BackAt(x, 0);
                 if (cell.Glyph == '\u2503' && cell.Style.Background.Alpha != 0)
                 {
+                    var ink = cell.Style.Foreground;
+                    var under = cell.Style.Background;
+                    var callerRatio = RGBAColor32.ContrastRatio(p.Marker, under);
+                    var decided = callerRatio >= 3.0
+                        ? Hex(ink) == Hex(p.Marker) ? "the caller's, 3:1 met" : "replaced, though the caller's met 3:1 (wrong)"
+                        : string.Create(CultureInfo.InvariantCulture,
+                            $"next best: the caller's {Hex(p.Marker)} is {callerRatio:0.00}, under 3:1, so the most contrasting that is not the label's colour");
                     sb.Append(CultureInfo.InvariantCulture,
-                        $"| {c.Key} | {Hex(cell.Style.Foreground)} | {Hex(cell.Style.Background)} | {RGBAColor32.ContrastRatio(cell.Style.Foreground, cell.Style.Background):0.00} | 3.0 |\n");
+                        $"| {c.Key} | {Hex(ink)} | {Hex(under)} | {RGBAColor32.ContrastRatio(ink, under):0.00} | {decided} |\n");
                 }
             }
         }

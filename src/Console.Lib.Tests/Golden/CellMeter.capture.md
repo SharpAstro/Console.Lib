@@ -467,11 +467,11 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
 
-| marker on the fill | ink | background | ratio | threshold |
+| marker on the fill | ink | background | ratio | colour |
 |---|---|---|---|---|
-| 4 %, marker in the first cell | #ffffff | #55ff55 | 1.33 | 3.0 |
-| 62 %, marker on the fill | #ffffff | #55ff55 | 1.33 | 3.0 |
-| 97 %, marker on the fill | #ffffff | #55ff55 | 1.33 | 3.0 |
+| 4 %, marker in the first cell | #ffffff | #55ff55 | 1.33 | next best: the caller's #ffffff is 1.33, under 3:1, so the most contrasting that is not the label's colour |
+| 62 %, marker on the fill | #ffffff | #55ff55 | 1.33 | next best: the caller's #ffffff is 1.33, under 3:1, so the most contrasting that is not the label's colour |
+| 97 %, marker on the fill | #ffffff | #55ff55 | 1.33 | next best: the caller's #ffffff is 1.33, under 3:1, so the most contrasting that is not the label's colour |
 
 ### Sgr16, light palette
 
@@ -496,11 +496,11 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
 
-| marker on the fill | ink | background | ratio | threshold |
+| marker on the fill | ink | background | ratio | colour |
 |---|---|---|---|---|
-| 4 %, marker in the first cell | #000000 | #0000aa | 1.58 | 3.0 |
-| 62 %, marker on the fill | #000000 | #0000aa | 1.58 | 3.0 |
-| 97 %, marker on the fill | #000000 | #0000aa | 1.58 | 3.0 |
+| 4 %, marker in the first cell | #000000 | #0000aa | 1.58 | next best: the caller's #000000 is 1.58, under 3:1, so the most contrasting that is not the label's colour |
+| 62 %, marker on the fill | #000000 | #0000aa | 1.58 | next best: the caller's #000000 is 1.58, under 3:1, so the most contrasting that is not the label's colour |
+| 97 %, marker on the fill | #000000 | #0000aa | 1.58 | next best: the caller's #000000 is 1.58, under 3:1, so the most contrasting that is not the label's colour |
 
 ### TrueColor, dark palette
 
@@ -525,11 +525,11 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
 
-| marker on the fill | ink | background | ratio | threshold |
+| marker on the fill | ink | background | ratio | colour |
 |---|---|---|---|---|
-| 4 %, marker in the first cell | #ffffff | #d97757 | 3.12 | 3.0 |
-| 62 %, marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
-| 97 %, marker on the fill | #ffffff | #d97757 | 3.12 | 3.0 |
+| 4 %, marker in the first cell | #ffffff | #d97757 | 3.12 | the caller's, 3:1 met |
+| 62 %, marker on the fill | #ffffff | #d97757 | 3.12 | the caller's, 3:1 met |
+| 97 %, marker on the fill | #ffffff | #d97757 | 3.12 | the caller's, 3:1 met |
 
 ### TrueColor, light palette
 
@@ -554,8 +554,8 @@ The status line's usage bars, 10 cells: ░ track in the fill's own colour on th
 | 97 %, marker on the fill: '7' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
 | 97 %, marker on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
 
-| marker on the fill | ink | background | ratio | threshold |
+| marker on the fill | ink | background | ratio | colour |
 |---|---|---|---|---|
-| 4 %, marker in the first cell | #1a1a1a | #c4502f | 3.76 | 3.0 |
-| 62 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | 3.0 |
-| 97 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | 3.0 |
+| 4 %, marker in the first cell | #1a1a1a | #c4502f | 3.76 | the caller's, 3:1 met |
+| 62 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | the caller's, 3:1 met |
+| 97 %, marker on the fill | #1a1a1a | #c4502f | 3.76 | the caller's, 3:1 met |
