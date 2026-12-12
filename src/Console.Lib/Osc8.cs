@@ -5,18 +5,22 @@ namespace Console.Lib;
 /// <see cref="CellLayout"/> (a linked text leaf), <c>VirtualTerminal.ConsoleCellSink</c> (a diffed run), and
 /// <see cref="MarkdownRenderer"/> (an inline link). <see cref="CellBuffer"/> parses the same shape back.
 /// <para>
+/// Public since 5.50, for an app that writes its own lines rather than painting a viewport (a status line, a
+/// log line), so its links take the same shape as the library's and <see cref="VtText.Clip"/> can close them.
+/// </para>
+/// <para>
 /// BEL-terminated rather than ST-terminated (<c>\e\\</c>). The two are equivalent per the spec and BEL has
 /// the wider terminal support — notably Windows Terminal before 1.18. The parser accepts both, because an
 /// app is free to write its own.
 /// </para>
 /// </summary>
-internal static class Osc8
+public static class Osc8
 {
     /// <summary>Closes the open hyperlink. An empty URI field is what OSC 8 defines as "no link".</summary>
-    internal const string Close = "\e]8;;\a";
+    public const string Close = "\e]8;;\a";
 
     /// <summary>Opens a hyperlink to <paramref name="url"/>, for text emitted as one contiguous run.</summary>
-    internal static string Open(string url) => $"\e]8;;{url}\a";
+    public static string Open(string url) => $"\e]8;;{url}\a";
 
     /// <summary>
     /// Opens a hyperlink carrying an <c>id=</c>, which is how OSC 8 says "these separate runs are one link".
@@ -27,7 +31,7 @@ internal static class Osc8
     /// link. Visibly: hovering underlines only the fragment under the pointer instead of the whole path.
     /// </para>
     /// </summary>
-    internal static string Open(string url, string id) => $"\e]8;id={id};{url}\a";
+    public static string Open(string url, string id) => $"\e]8;id={id};{url}\a";
 
     /// <summary>
     /// Whether <paramref name="sequence"/>, one whole escape sequence, is an OSC 8, and if so whether it
@@ -35,7 +39,7 @@ internal static class Osc8
     /// break, which has to know what is open without interpreting anything else. Either terminator is
     /// accepted, like <see cref="CellBuffer"/> accepts it.
     /// </summary>
-    internal static bool IsHyperlink(string sequence, out bool opens)
+    public static bool IsHyperlink(string sequence, out bool opens)
     {
         opens = false;
         if (!sequence.StartsWith("\e]8;", StringComparison.Ordinal))
@@ -61,7 +65,7 @@ internal static class Osc8
     /// without the cell carrying an identity beyond its target.
     /// </para>
     /// </summary>
-    internal static string IdFor(string url)
+    public static string IdFor(string url)
     {
         const uint offsetBasis = 2166136261;
         const uint prime = 16777619;

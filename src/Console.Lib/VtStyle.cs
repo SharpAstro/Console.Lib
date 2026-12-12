@@ -83,6 +83,20 @@ public readonly record struct VtStyle(RGBAColor32 Foreground, RGBAColor32 Backgr
     public const string ReverseOn = "\e[7m";
     public const string ReverseOff = "\e[27m";
 
+    /// <summary>
+    /// Bold on (<c>\e[1m</c>) and off (<c>\e[22m</c>). Like reverse, a pen attribute rather than a colour, so it is not
+    /// a field of this style: <see cref="Cell.Bold"/> records it beside <see cref="Cell.Reverse"/>, and
+    /// <see cref="CellBuffer"/> parses these two sequences into it. For an app that writes its own lines.
+    /// <para>
+    /// Windows Terminal draws a bold 16-colour foreground as that colour's bright variant, which in a light palette
+    /// can be too pale to read (One Half Light's bright green and yellow); 22 also ends faint (SGR 2).
+    /// </para>
+    /// </summary>
+    public const string BoldOn = "\e[1m";
+
+    /// <inheritdoc cref="BoldOn"/>
+    public const string BoldOff = "\e[22m";
+
     public VtStyle(SgrColor foreground, SgrColor background)
         : this(foreground.ToRgba(), background.ToRgba()) { }
 

@@ -258,6 +258,170 @@ public sealed class CellMeterCaptureTests
         }
     }
 
+    // ----- labels (#130) and the shade track (5.50) -----
+
+    private sealed record LabelPalette(string Name, RGBAColor32 Screen, RGBAColor32 Fill, RGBAColor32 Track, RGBAColor32 Marker, RGBAColor32 Ink);
+
+    private static LabelPalette LabelPaletteFor(ColorMode mode, bool light) => (mode, light) switch
+    {
+        (ColorMode.Sgr16, false) => new("dark", SgrColor.Black.ToRgba(), SgrColor.BrightGreen.ToRgba(), SgrColor.Blue.ToRgba(),
+            SgrColor.BrightWhite.ToRgba(), SgrColor.BrightWhite.ToRgba()),
+        (ColorMode.Sgr16, true) => new("light", SgrColor.BrightWhite.ToRgba(), SgrColor.Blue.ToRgba(), SgrColor.White.ToRgba(),
+            SgrColor.Black.ToRgba(), SgrColor.Black.ToRgba()),
+        (_, false) => new("dark", Rgb(0x1e, 0x1e, 0x2e), Rgb(0xd9, 0x77, 0x57), Rgb(0x3a, 0x3a, 0x4c), Rgb(0xff, 0xff, 0xff), Rgb(0xf2, 0xf2, 0xf2)),
+        _ => new("light", Rgb(0xfa, 0xfa, 0xfa), Rgb(0xc4, 0x50, 0x2f), Rgb(0xdc, 0xdc, 0xe4), Rgb(0x1a, 0x1a, 0x1a), Rgb(0x1a, 0x1a, 0x1a)),
+    };
+
+    private sealed record LabelCase(string Key, double Fraction, double? Marker, string Label);
+
+    /// <summary>#130's three: on the fill, across the fill's edge (one whole cell and a quarter), on the track at 0 %.</summary>
+    private static LabelCase[] LabelCases(int width)
+    {
+        var straddle = 1.25 / width;
+        return
+        [
+            new("on the fill", 0.62, 0.4, "62%"),
+            new("straddling the edge", straddle, null, $"{Math.Round(straddle * 100, MidpointRounding.AwayFromZero)}%"),
+            new("on the track at 0 %", 0, null, "0%"),
+        ];
+    }
+
+    /// <summary>The status line's bars: the pace marker in the first cell, a label pushed to the fill's edge, a label past a marker on the fill.</summary>
+    private static readonly LabelCase[] ShadeCases =
+    [
+        new("4 %, marker in the first cell", 0.04, 0.0, "4%"),
+        new("25 %, marker in the 7th cell", 0.25, 0.6, "25%"),
+        new("62 %, marker on the fill", 0.62, 0.4, "62%"),
+        new("97 %, marker on the fill", 0.97, 0.8, "97%"),
+    ];
+
+    private sealed record LabelMeasure(string What, RGBAColor32 Ink, RGBAColor32 Background, bool Judged)
+    {
+        public double Ratio => RGBAColor32.ContrastRatio(Ink, Background);
+    }
+
+    private static (string Row, List<LabelMeasure> Measures) RenderLabel(int width, ColorMode mode, LabelPalette p, LabelCase c, CellMeterTrack form)
+    {
+        var buffer = new CellBuffer { ColorMode = mode };
+        buffer.Resize(width, 1);
+        var viewport = new CellBufferViewport(buffer, width, 1, mode);
+        // The shade track as the status line draws it: the ░ in the fill's own colour.
+        var (fill, track) = form == CellMeterTrack.Shade
+            ? (new VtStyle(p.Fill, default), new VtStyle(p.Fill, p.Fill))
+            : (new VtStyle(p.Fill, p.Track), new VtStyle(p.Track, p.Track));
+        CellMeter.Paint(viewport, new Rect<int>(0, 0, width, 1), c.Fraction, c.Marker, fill, track,
+            new VtStyle(p.Marker, default), c.Label, new VtStyle(p.Ink, default), form);
+        var cells = Enumerable.Range(0, width).Select(x => buffer.BackAt(x, 0)).ToList();
+        var row = string.Concat(cells.Select(x => x.Glyph));
+        var start = row.IndexOf(c.Label, StringComparison.Ordinal);
+        var measures = new List<LabelMeasure>();
+        for (var k = 0; start >= 0 && k < c.Label.Length; k++)
+        {
+            var cell = cells[start + k];
+            var bare = cell.Style.Background.Alpha == 0;
+            var under = bare ? "the terminal's background (the palette's screen)" : cell.Style.Background == p.Fill ? "the fill" : "the track";
+            measures.Add(new LabelMeasure($"{c.Key}: '{c.Label[k]}' on {under}", cell.Style.Foreground,
+                bare ? p.Screen : cell.Style.Background, Judged: !bare));
+        }
+
+        return (row, measures);
+    }
+
+    public static TheoryData<int, ColorMode, bool> LabelFrames()
+    {
+        var data = new TheoryData<int, ColorMode, bool>();
+        foreach (var width in new[] { 12, 40 })
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor })
+        foreach (var light in new[] { false, true })
+            data.Add(width, mode, light);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(LabelFrames))]
+    public void EveryLabelCell_Clears45_OnWhatLiesUnderIt(int width, ColorMode mode, bool light)
+    {
+        var p = LabelPaletteFor(mode, light);
+        foreach (var c in LabelCases(width))
+        {
+            var (row, measures) = RenderLabel(width, mode, p, c, CellMeterTrack.Background);
+            measures.Count.ShouldBe(c.Label.Length, $"the label '{c.Label}' is drawn whole: {row}");
+            foreach (var m in measures)
+            {
+                m.Ratio.ShouldBeGreaterThanOrEqualTo(4.5, $"{m.What}: {Hex(m.Ink)} on {Hex(m.Background)} at {width} {mode} {p.Name}");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(ColorMode.Sgr16, false)]
+    [InlineData(ColorMode.Sgr16, true)]
+    [InlineData(ColorMode.TrueColor, false)]
+    [InlineData(ColorMode.TrueColor, true)]
+    public void TheShadeTrack_LabelCellsOnTheFill_Clear45(ColorMode mode, bool light)
+    {
+        var p = LabelPaletteFor(mode, light);
+        foreach (var c in ShadeCases)
+        {
+            var (row, measures) = RenderLabel(10, mode, p, c, CellMeterTrack.Shade);
+            measures.Count.ShouldBe(c.Label.Length, $"the label '{c.Label}' is drawn whole: {row}");
+            foreach (var m in measures.Where(m => m.Judged))
+            {
+                m.Ratio.ShouldBeGreaterThanOrEqualTo(4.5, $"{m.What}: {Hex(m.Ink)} on {Hex(m.Background)} {mode} {p.Name}");
+            }
+        }
+    }
+
+    private static void AppendLabelTable(StringBuilder sb, IEnumerable<LabelMeasure> measures)
+    {
+        sb.Append("| label cell | ink | background | ratio | threshold |\n|---|---|---|---|---|\n");
+        foreach (var m in measures)
+        {
+            sb.Append(CultureInfo.InvariantCulture,
+                $"| {m.What} | {Hex(m.Ink)} | {Hex(m.Background)} | {m.Ratio:0.00} | {(m.Judged ? "4.5" : "not judged")} |\n");
+        }
+    }
+
+    private static void AppendLabelCaptures(StringBuilder sb)
+    {
+        sb.Append("\n## Labels (#130)\n\nThe value written inside the bar, on the fill, across the fill's edge and on the track at 0 %, ")
+          .Append("at 12 and 40 cells, in Sgr16 and TrueColor, in a dark and a light palette (background track). Each label cell's ")
+          .Append("text colour is listed against what lies under it.\n");
+        foreach (var width in new[] { 12, 40 })
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor })
+        foreach (var light in new[] { false, true })
+        {
+            var p = LabelPaletteFor(mode, light);
+            var frames = LabelCases(width).Select(c => RenderLabel(width, mode, p, c, CellMeterTrack.Background)).ToList();
+            sb.Append($"\n### {width} cells, {mode}, {p.Name} palette\n\n```\n");
+            foreach (var (row, _) in frames)
+            {
+                sb.Append(row.TrimEnd()).Append('\n');
+            }
+
+            sb.Append("```\n\n");
+            AppendLabelTable(sb, frames.SelectMany(f => f.Measures));
+        }
+
+        sb.Append("\n## Shade track (5.50)\n\nThe status line's usage bars, 10 cells: ░ track in the fill's own colour on the terminal's ")
+          .Append("background. A label cell on the fill is judged at 4.5:1; one on the track takes the track's colour on a background the ")
+          .Append("terminal chooses, so it is listed against the palette's screen colour and not judged.\n");
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.TrueColor })
+        foreach (var light in new[] { false, true })
+        {
+            var p = LabelPaletteFor(mode, light);
+            var frames = ShadeCases.Select(c => RenderLabel(10, mode, p, c, CellMeterTrack.Shade)).ToList();
+            sb.Append($"\n### {mode}, {p.Name} palette\n\n```\n");
+            foreach (var (row, _) in frames)
+            {
+                sb.Append(row.TrimEnd()).Append('\n');
+            }
+
+            sb.Append("```\n\n");
+            AppendLabelTable(sb, frames.SelectMany(f => f.Measures));
+        }
+    }
+
     [Fact]
     public void Capture_IsTheGolden()
     {
@@ -306,6 +470,7 @@ public sealed class CellMeterCaptureTests
                 sb.Append(CultureInfo.InvariantCulture, $"| {m.What} | {Hex(m.A)} | {Hex(m.B)} | {m.Ratio:0.00} | {m.Threshold:0.0} |\n");
             }
         }
+        AppendLabelCaptures(sb);
         return sb.ToString();
     }
 }

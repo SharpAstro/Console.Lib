@@ -2,13 +2,35 @@ using DIR.Lib;
 
 namespace Console.Lib;
 
+/// <summary>How a <see cref="CellMeter"/> draws its track, and so its fill's edge.</summary>
+public enum CellMeterTrack : byte
+{
+    /// <summary>
+    /// The track is a background colour, and the fill's edge is an eighth block (U+258F..U+2589) of the fill colour on
+    /// it: the finest edge, but the track colour must be opaque. 5.49's meter, and the default.
+    /// </summary>
+    Background,
+
+    /// <summary>
+    /// The track is a light shade ░ (U+2591) in the track colour on the terminal's own background, and the fill's edge
+    /// is a quarter shade in the fill colour: ░ ▒ ▓ for one, two and three quarters of a cell. No cell needs a
+    /// background colour except where a marker or label sits on the fill, so the bar reads on a dark and a light palette
+    /// alike in the theme's own 16 colours, where a background track needs an opaque colour chosen for one palette. The
+    /// edge is a quarter of a cell rather than an eighth because an eighth block leaves the rest of its cell as bare
+    /// terminal background, which beside the dotted track reads as a gap; a shade fades into it. The usage bars of the
+    /// owner's Claude Code status line, moved in (5.50).
+    /// </summary>
+    Shade,
+}
+
 /// <summary>
-/// A cell progress bar: a fraction (0..1) over a width in cells, with an optional pace marker.
+/// A cell progress bar: a fraction (0..1) over a width in cells, with an optional pace marker and an optional label.
 /// <para>
 /// <b>Fill.</b> The edge is rounded to an eighth of a cell (<c>round(fraction * width * 8)</c>). Each whole
 /// cell is the full block U+2588 in the fill colour over the track background, so the bar still reads under
 /// <see cref="ColorMode.None"/>; the remainder is the left-eighth block U+258F..U+2589 (fill foreground, track
 /// background); the rest is a space on the track background. The fraction is clamped to 0..1 and NaN reads as 0.
+/// (Under <see cref="CellMeterTrack.Shade"/> the track and the edge are drawn otherwise: see there and below.)
 /// </para>
 /// <para>
 /// <b>Marker.</b> When a marker fraction is given, the cell holding <c>marker * width</c> (clamped to
@@ -20,35 +42,74 @@ namespace Console.Lib;
 /// track), so the marker reads on both whenever the fill reads against the track.
 /// </para>
 /// <para>
+/// <b>Label</b> (5.50, optional: no label paints exactly as 5.49). The value as text inside the bar, "33%", since a
+/// bar alone cannot tell 90 % from 97 %. One character per cell, so a label of characters that are not one column
+/// wide (<see cref="VtText.RuneWidth"/>) is not drawn, nor one longer than the bar. It starts on the bar's first cell;
+/// if the marker falls inside that span it goes just past the marker; where it fits nowhere clear of the marker it is
+/// not drawn, rather than cut. Each label cell keeps what lies under it, by the marker's rule (the fill colour where
+/// the fill covers at least half of the cell, else the track), and its glyph gives way to the label's character as the
+/// fill's edge gives way to the marker. Its text colour is the label style's foreground where that has at least 4.5:1
+/// against the cell, else whichever of the fill colour, the track colour, black and white has the most, so a label
+/// across the fill's edge can change colour there and read on both sides. One of black and white always clears 4.5:1.
+/// No bold: Windows Terminal draws a bold 16-colour foreground as its bright variant, too pale to read in a light
+/// palette (One Half Light's bright green and yellow).
+/// </para>
+/// <para>
+/// <b>Shade track</b> (<see cref="CellMeterTrack.Shade"/>, 5.50). Whole cells are U+2588 in the fill colour on the
+/// terminal's background; the edge is rounded to a quarter cell (<c>round(fraction * width * 4)</c>) and drawn as
+/// ░ ▒ ▓; the track is ░ in the track colour (the track style's background, drawn as the glyph's colour). "On the fill"
+/// means at least two quarters covered. The marker on the fill has the fill colour as background and the marker
+/// colour, else the most contrasting of the track colour, black and white, at 3:1; on the track it has no background
+/// and the marker colour (the track colour if the marker style states none), since nothing can be judged against a
+/// background the terminal chooses. A label goes on the fill if its whole span lies on whole cells (from the first
+/// cell, else just past the marker); else on the track, one plain ░ past the fill and the marker, so it reads as sitting
+/// in the track rather than as a caption pressed against the fill; else at the first span clear of the marker from the
+/// fill's edge (never the first cell), touching what is before it. On the fill its colour follows the label rule above;
+/// on the track it takes the track colour, as the ░ cells around it do.
+/// </para>
+/// <para>
 /// <b>Glyph coverage</b> (checked 2026-12-12 with fontTools against C:\Windows\Fonts): Cascadia Mono and
 /// Cascadia Code have every glyph used. Consolas lacks the eighth blocks U+2589..U+258F (it has U+2588 and
 /// U+2503). Lucida Console and Courier New lack the eighth blocks and U+2503; the terminal substitutes
 /// another face for them, so there the edge may look off, and the marker falls back to a substituted glyph.
 /// </para>
 /// <para>
-/// <b>The track needs a real background colour.</b> The eighth-block edge is the fill foreground over the track
-/// background; a track style with no background (alpha 0, the terminal default, or <see cref="ColorMode.None"/>)
-/// leaves the empty part of the edge cell as bare terminal background, a gap between fill and track, and a
-/// track that cannot be seen. Give the track an opaque colour.
+/// <b>The track needs a real background colour</b> (under <see cref="CellMeterTrack.Background"/>). The eighth-block
+/// edge is the fill foreground over the track background; a track style with no background (alpha 0, the terminal
+/// default, or <see cref="ColorMode.None"/>) leaves the empty part of the edge cell as bare terminal background, a gap
+/// between fill and track, and a track that cannot be seen. Give the track an opaque colour, or use
+/// <see cref="CellMeterTrack.Shade"/>.
 /// </para>
 /// <para>
 /// <b>The marker means an even pace</b>: where the bar would be if the window were spent at a steady rate. A caller
 /// that also colours the fill by severity should derive the marker and the colour from the same model, so that
 /// "fill past the marker" and "red" always agree.
 /// </para>
-/// Colours come only from the caller's styles. One static <see cref="Paint"/> serves a Layout Fill leaf
-/// (<c>drawFill</c>) and the <see cref="CellMeter"/> widget.
+/// Colours come only from the caller's styles. The static <c>Paint</c> serves a Layout Fill leaf (<c>drawFill</c>), the
+/// <see cref="CellMeter"/> widget, and a line built as a string (paint into a <see cref="LineViewport"/>).
 /// </summary>
 public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
 {
     /// <summary>Under this contrast the marker swaps to the other of fill and track.</summary>
     private const double MarkerContrast = 3.0;
 
+    /// <summary>Under this contrast a label cell's text takes the most contrasting of fill, track, black and white.</summary>
+    private const double LabelContrast = 4.5;
+
+    private static readonly RGBAColor32 Black = new(0x00, 0x00, 0x00, 0xff);
+    private static readonly RGBAColor32 White = new(0xff, 0xff, 0xff, 0xff);
+
+    /// <summary>The shade track's edge glyph, by quarters of the cell filled (0 is never drawn).</summary>
+    private const string Shades = " ░▒▓";
+
     private double _fraction;
     private double? _marker;
     private VtStyle _fill;
     private VtStyle _track;
     private VtStyle _markerStyle;
+    private string? _label;
+    private VtStyle _labelStyle;
+    private CellMeterTrack _trackForm;
 
     public CellMeter Fraction(double fraction) { _fraction = fraction; return this; }
 
@@ -58,16 +119,25 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
     /// <summary>Fill style: its foreground is the fill colour.</summary>
     public CellMeter Fill(VtStyle style) { _fill = style; return this; }
 
-    /// <summary>Track style: its background is the track colour.</summary>
+    /// <summary>Track style: its background is the track colour (drawn as the ░'s colour under <see cref="CellMeterTrack.Shade"/>).</summary>
     public CellMeter Track(VtStyle style) { _track = style; return this; }
 
     /// <summary>Marker style: its foreground is the preferred marker colour.</summary>
     public CellMeter MarkerStyle(VtStyle style) { _markerStyle = style; return this; }
 
+    /// <summary>The label written inside the bar, such as "33%", or null for none (see <see cref="CellMeter"/>).</summary>
+    public CellMeter Label(string? label) { _label = label; return this; }
+
+    /// <summary>Label style: its foreground is the preferred text colour.</summary>
+    public CellMeter LabelStyle(VtStyle style) { _labelStyle = style; return this; }
+
+    /// <summary>How the track is drawn: a background colour (the default) or a ░ shade.</summary>
+    public CellMeter TrackForm(CellMeterTrack form) { _trackForm = form; return this; }
+
     public override void Render()
     {
         var (w, h) = Viewport.Size;
-        Paint(Viewport, new Rect<int>(0, 0, w, h), _fraction, _marker, _fill, _track, _markerStyle);
+        Paint(Viewport, new Rect<int>(0, 0, w, h), _fraction, _marker, _fill, _track, _markerStyle, _label, _labelStyle, _trackForm);
     }
 
     /// <summary>
@@ -76,6 +146,17 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
     /// </summary>
     public static void Paint(ITerminalViewport viewport, Rect<int> rect, double fraction, double? marker,
         VtStyle fill, VtStyle track, VtStyle markerStyle)
+        => Paint(viewport, rect, fraction, marker, fill, track, markerStyle, label: null);
+
+    /// <summary>
+    /// Paints the meter into <paramref name="rect"/>, every row of it, clipped to the viewport, with an optional
+    /// <paramref name="label"/> and the track drawn as <paramref name="trackForm"/> (see <see cref="CellMeter"/>).
+    /// Paints nothing at width 0. Only the fill style's foreground, the track style's background, and the marker and
+    /// label styles' foregrounds are read. With no label and the background track it paints what the 5.49 overload does.
+    /// </summary>
+    public static void Paint(ITerminalViewport viewport, Rect<int> rect, double fraction, double? marker,
+        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle = default,
+        CellMeterTrack trackForm = CellMeterTrack.Background)
     {
         var width = rect.Right - rect.X;
         if (width <= 0)
@@ -84,6 +165,15 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         }
 
         var mode = viewport.ColorMode;
+        var cells = trackForm == CellMeterTrack.Shade
+            ? ShadeCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, mode)
+            : BackgroundCells(width, fraction, marker, fill, track, markerStyle, label, labelStyle, mode);
+        CellRows.Write(viewport, rect, i => cells[i]);
+    }
+
+    private static (string Pen, char Glyph)[] BackgroundCells(int width, double fraction, double? marker,
+        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, ColorMode mode)
+    {
         // Judge contrast on the colours the terminal will show: under Sgr16 each colour is snapped to its nearest
         // of the 16, so a pair that clears 3:1 as written can fall under it once shown (and the reverse).
         var fillColor = Shown(fill.Foreground, mode);
@@ -93,44 +183,203 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var whole = eighths / 8;
         var rest = eighths % 8;
 
-        var markerCell = -1;
-        var markerPen = default(VtStyle);
-        if (marker is { } m)
+        var fillPen = new VtStyle(fillColor, trackColor).Apply(mode);
+        var trackPen = new VtStyle(trackColor, trackColor).Apply(mode);
+        var cells = new (string Pen, char Glyph)[width];
+        for (var i = 0; i < width; i++)
         {
-            markerCell = Math.Clamp((int)Math.Floor(Clamp01(m) * width), 0, width - 1);
-            var covered = Math.Clamp(eighths - markerCell * 8, 0, 8);
-            var onFill = covered >= 4;
+            cells[i] = i < whole ? (fillPen, '\u2588')
+                : i == whole && rest > 0 ? (fillPen, BlockGlyphs.LeftEighths(rest))
+                : (trackPen, ' ');
+        }
+
+        var markerCell = MarkerCell(marker, width);
+        if (markerCell >= 0)
+        {
+            var onFill = Covered(eighths, markerCell, 8) >= 4;
             var bg = onFill ? fillColor : trackColor;
             var other = onFill ? trackColor : fillColor;
             var preferred = Shown(markerStyle.Foreground, mode);
             var fg = RGBAColor32.ContrastRatio(preferred, bg) >= MarkerContrast ? preferred : other;
-            markerPen = new VtStyle(fg, bg);
+            cells[markerCell] = (new VtStyle(fg, bg).Apply(mode), '\u2503');
         }
 
-        var fillPen = new VtStyle(fillColor, trackColor).Apply(mode);
-        var trackPen = new VtStyle(trackColor, trackColor).Apply(mode);
-        var markerPenText = markerCell >= 0 ? markerPen.Apply(mode) : "";
-
-        CellRows.Write(viewport, rect, i =>
+        var at = PlaceLabel(label, width, markerCell, CellMeterTrack.Background, whole, trackStart: 0);
+        if (at >= 0)
         {
-            if (i == markerCell)
+            var ink = Shown(labelStyle.Foreground, mode);
+            for (var k = 0; k < label!.Length; k++)
             {
-                return (markerPenText, '\u2503');
+                var bg = Covered(eighths, at + k, 8) >= 4 ? fillColor : trackColor;
+                cells[at + k] = (new VtStyle(LabelInk(ink, bg, fillColor, trackColor, mode), bg).Apply(mode), label[k]);
             }
+        }
 
-            if (i < whole)
-            {
-                return (fillPen, '\u2588');
-            }
-
-            if (i == whole && rest > 0)
-            {
-                return (fillPen, BlockGlyphs.LeftEighths(rest));
-            }
-
-            return (trackPen, ' ');
-        });
+        return cells;
     }
+
+    private static (string Pen, char Glyph)[] ShadeCells(int width, double fraction, double? marker,
+        VtStyle fill, VtStyle track, VtStyle markerStyle, string? label, VtStyle labelStyle, ColorMode mode)
+    {
+        var fillColor = Shown(fill.Foreground, mode);
+        var trackColor = Shown(track.Background, mode);
+
+        var quarters = (int)Math.Round(Clamp01(fraction) * width * 4, MidpointRounding.AwayFromZero);
+        var whole = quarters / 4;
+        var part = quarters % 4;
+
+        // No background: the terminal's own shows between the shade's dots, on a dark and a light palette alike.
+        var fillPen = new VtStyle(fillColor, default).Apply(mode);
+        var trackPen = new VtStyle(trackColor, default).Apply(mode);
+        var cells = new (string Pen, char Glyph)[width];
+        for (var i = 0; i < width; i++)
+        {
+            cells[i] = i < whole ? (fillPen, '\u2588')
+                : i == whole && part > 0 ? (fillPen, Shades[part])
+                : (trackPen, '\u2591');
+        }
+
+        var markerCell = MarkerCell(marker, width);
+        if (markerCell >= 0)
+        {
+            var preferred = Shown(markerStyle.Foreground, mode);
+            VtStyle pen;
+            if (Covered(quarters, markerCell, 4) >= 2)
+            {
+                var fg = preferred.Alpha != 0 && RGBAColor32.ContrastRatio(preferred, fillColor) >= MarkerContrast
+                    ? preferred
+                    : MostContrasting(fillColor, trackColor, Shown(Black, mode), Shown(White, mode));
+                pen = new VtStyle(fg, fillColor);
+            }
+            else
+            {
+                pen = new VtStyle(preferred.Alpha != 0 ? preferred : trackColor, default);
+            }
+
+            cells[markerCell] = (pen.Apply(mode), '\u2503');
+        }
+
+        var at = PlaceLabel(label, width, markerCell, CellMeterTrack.Shade, whole, trackStart: whole + (part > 0 ? 1 : 0));
+        if (at >= 0)
+        {
+            var ink = Shown(labelStyle.Foreground, mode);
+            for (var k = 0; k < label!.Length; k++)
+            {
+                var pen = Covered(quarters, at + k, 4) >= 2
+                    ? new VtStyle(LabelInk(ink, fillColor, fillColor, trackColor, mode), fillColor)
+                    : new VtStyle(trackColor, default);
+                cells[at + k] = (pen.Apply(mode), label[k]);
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// Where <paramref name="label"/> starts, or -1 where it is not drawn (see <see cref="CellMeter"/>). Under the shade
+    /// track, <paramref name="whole"/> is the cells the fill covers whole and <paramref name="trackStart"/> the first cell
+    /// past the fill's edge.
+    /// </summary>
+    private static int PlaceLabel(string? label, int width, int markerCell, CellMeterTrack form, int whole, int trackStart)
+    {
+        if (string.IsNullOrEmpty(label) || label.Length > width || !OneColumnEach(label))
+        {
+            return -1;
+        }
+
+        var length = label.Length;
+        bool Clear(int from) => from >= 0 && from + length <= width && (markerCell < from || markerCell >= from + length);
+
+        if (form == CellMeterTrack.Background)
+        {
+            // The first cell; else just past the marker. (#130's third rule, directly before the marker, cannot hold
+            // once the first has failed: that failed because the marker is inside the label's first span, so no span
+            // ends before it.)
+            ReadOnlySpan<int> starts = [0, markerCell + 1];
+            foreach (var from in starts)
+            {
+                if (Clear(from))
+                {
+                    return from;
+                }
+            }
+
+            return -1;
+        }
+
+        ReadOnlySpan<int> onFill = [0, markerCell + 1];
+        foreach (var from in onFill)
+        {
+            if (Clear(from) && from + length <= whole)
+            {
+                return from;
+            }
+        }
+
+        for (var from = trackStart + 1; from + length <= width; from++)
+        {
+            if (from - 1 != markerCell && Clear(from))
+            {
+                return from;
+            }
+        }
+
+        for (var from = Math.Max(trackStart, 1); from + length <= width; from++)
+        {
+            if (Clear(from))
+            {
+                return from;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool OneColumnEach(string label)
+    {
+        foreach (var c in label)
+        {
+            if (char.IsSurrogate(c) || VtText.RuneWidth(new System.Text.Rune(c)) != 1)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The label's text colour on <paramref name="background"/>: the preferred colour at 4.5:1, else the most contrasting.</summary>
+    private static RGBAColor32 LabelInk(RGBAColor32 preferred, RGBAColor32 background, RGBAColor32 fill, RGBAColor32 track, ColorMode mode)
+        => preferred.Alpha != 0 && RGBAColor32.ContrastRatio(preferred, background) >= LabelContrast
+            ? preferred
+            : MostContrastingOn(background, fill, track, Shown(Black, mode), Shown(White, mode));
+
+    /// <summary>Of <paramref name="track"/>, <paramref name="black"/> and <paramref name="white"/>, the one with the most contrast against <paramref name="background"/>.</summary>
+    private static RGBAColor32 MostContrasting(RGBAColor32 background, RGBAColor32 track, RGBAColor32 black, RGBAColor32 white)
+        => MostContrastingOn(background, track, black, white);
+
+    private static RGBAColor32 MostContrastingOn(RGBAColor32 background, params ReadOnlySpan<RGBAColor32> candidates)
+    {
+        var best = candidates[0];
+        var bestRatio = -1.0;
+        foreach (var c in candidates)
+        {
+            var ratio = RGBAColor32.ContrastRatio(c, background);
+            if (ratio > bestRatio)
+            {
+                best = c;
+                bestRatio = ratio;
+            }
+        }
+
+        return best;
+    }
+
+    private static int MarkerCell(double? marker, int width)
+        => marker is { } m ? Math.Clamp((int)Math.Floor(Clamp01(m) * width), 0, width - 1) : -1;
+
+    /// <summary>How much of <paramref name="cell"/> the fill covers, in <paramref name="perCell"/>ths of a cell.</summary>
+    private static int Covered(int units, int cell, int perCell) => Math.Clamp(units - cell * perCell, 0, perCell);
 
     /// <summary>The colour a terminal in <paramref name="mode"/> shows for <paramref name="c"/>; unstated (alpha 0) stays as is.</summary>
     private static RGBAColor32 Shown(RGBAColor32 c, ColorMode mode)
