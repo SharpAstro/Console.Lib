@@ -263,6 +263,58 @@ public class TerminalPaletteTests
     }
 
     [Fact]
+    public void Wt_ABuiltInProfile_TheUsersEntryAndThenProfilesDefaults_WinOverItsBuiltInScheme()
+    {
+        var entry = $$"""{ "profiles": { "list": [ { "guid": "{{WindowsPowerShellGuid}}", "colorScheme": "One Half Light" } ] } }""";
+        Resolve(entry, guid: WindowsPowerShellGuid).Background.ShouldBe(Hex("#FAFAFA"));
+
+        var defaults = $$"""{ "profiles": { "defaults": { "colorScheme": "One Half Light" }, "list": [ { "guid": "{{WindowsPowerShellGuid}}" } ] } }""";
+        Resolve(defaults, guid: WindowsPowerShellGuid).Background.ShouldBe(Hex("#FAFAFA"));
+    }
+
+    private const string Pair = "\"colorScheme\": { \"light\": \"One Half Light\", \"dark\": \"Campbell\" }";
+
+    [Theory]
+    [InlineData(AppMode.Light, "One Half Light")]
+    [InlineData(AppMode.Dark, "Campbell")]
+    public void Wt_AThemePair_TakesItsHalfByTheDesktopMode(AppMode desktop, string expected)
+    {
+        var p = Resolve(Settings(Pair, top: "\"theme\": { \"light\": \"light\", \"dark\": \"dark\" },"), desktop);
+        p.Description.ShouldStartWith($"Windows Terminal scheme \"{expected}\"");
+    }
+
+    [Theory]
+    [InlineData("light", AppMode.Dark, "One Half Light")]
+    [InlineData("dark", AppMode.Light, "Campbell")]
+    [InlineData("system", AppMode.Dark, "Campbell")]     // no applicationTheme: Windows Terminal's default is "system"
+    [InlineData("system", AppMode.Light, "One Half Light")]
+    public void Wt_AThemeInTheUsersOwnThemes_IsRead_AndNoApplicationThemeMeansSystem(string application, AppMode desktop, string expected)
+    {
+        var window = application == "system" ? "" : $"\"window\": {{ \"applicationTheme\": \"{application}\" }}";
+        var top = $"\"theme\": \"mine\", \"themes\": [ {{ \"name\": \"mine\", {window} }} ],";
+        var p = Resolve(Settings(Pair, top: top), desktop);
+        p.Description.ShouldStartWith($"Windows Terminal scheme \"{expected}\"");
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("vscode", true)]
+    public void Wt_AnotherTerminalHost_IsNotTrustedForTheTabsScheme(string? termProgram, bool other)
+        => WindowsTerminalPalette.IsOtherTerminalHost(termProgram).ShouldBe(other);
+
+    [Fact]
+    public async Task ReadResponseAsync_ASlowLink_KeepsWaitingOnceItHasStartedAnswering()
+    {
+        // Two chars with 30 empty polls between them: more than the 10 allowed before any reply, fine after one.
+        var chars = new Queue<char>("ab");
+        var gap = 0;
+        var reply = await VirtualTerminal.ReadResponseAsync(r => r.Length == 2,
+            () => chars.Count == 2 || (chars.Count == 1 && gap >= 30), chars.Dequeue, _ => { gap++; return Task.CompletedTask; });
+        reply.ShouldBe("ab");
+    }
+
+    [Fact]
     public void Wt_AUsersSchemeOfABuiltInName_OverridesItColourByColour()
     {
         var settings = Settings().Replace("\"schemes\": [],", "\"schemes\": [ { \"name\": \"Campbell\", \"yellow\": \"#FFD700\" } ],");
@@ -314,9 +366,10 @@ public class TerminalPaletteTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("WT_SESSION") is not null
             && Environment.GetEnvironmentVariable("WT_PROFILE_ID") is not null, "not running inside Windows Terminal");
+        // Reads this machine's real settings, so it asserts nothing about which scheme: only that it answers and says why.
         var p = TerminalPalette.FromEnvironment();
-        p.Source.ShouldBe(TerminalPaletteSource.WindowsTerminalSettings, p.Description);
-        p.Background.ShouldNotBeNull();
+        p.Description.ShouldNotBeNullOrWhiteSpace();
+        if (p.Source == TerminalPaletteSource.WindowsTerminalSettings) p.Background.ShouldNotBeNull();
         TestContext.Current.SendDiagnosticMessage(p.Description);
     }
 

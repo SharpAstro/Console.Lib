@@ -54,6 +54,12 @@ internal static class WindowsTerminalPalette
         "#CCCCCC", "#0C0C0C",
     ];
 
+    /// <summary>
+    /// WT_SESSION and WT_PROFILE_ID are inherited by whatever a tab starts, such as VS Code's terminal, which sets
+    /// TERM_PROGRAM (Windows Terminal does not) and shows its own scheme. Cheap evidence of another host.
+    /// </summary>
+    internal static bool IsOtherTerminalHost(string? termProgram) => !string.IsNullOrEmpty(termProgram);
+
     internal static TerminalPalette? FromEnvironment(out string reason)
     {
         if (!OperatingSystem.IsWindows())
@@ -65,6 +71,13 @@ internal static class WindowsTerminalPalette
         if (Environment.GetEnvironmentVariable("WT_SESSION") is null)
         {
             reason = "not in Windows Terminal (WT_SESSION is not set), and the terminal was not asked";
+            return null;
+        }
+
+        if (IsOtherTerminalHost(Environment.GetEnvironmentVariable("TERM_PROGRAM")))
+        {
+            reason = "WT_SESSION is inherited from a Windows Terminal tab, but this process runs in another terminal "
+                + "host (TERM_PROGRAM is set), whose colours are not the tab's";
             return null;
         }
 
@@ -207,7 +220,7 @@ internal static class WindowsTerminalPalette
         var application = named is { } nt && nt.TryGetProperty("window", out var w) && w.ValueKind == JsonValueKind.Object
             && w.TryGetProperty("applicationTheme", out var a) && a.ValueKind == JsonValueKind.String
                 ? a.GetString()
-                : themeName;
+                : named is null ? themeName : "system";   // Windows Terminal's default applicationTheme is "system"
 
         return application switch
         {
