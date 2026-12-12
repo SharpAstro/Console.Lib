@@ -152,6 +152,110 @@ public class CellBufferTests
         sink.Text.ToString().ShouldBe("bbbb");
     }
 
+    /// <summary>#47: U+1F4CB to U+1F534 share the high surrogate, so only the low half differs.</summary>
+    [Fact]
+    public void ALowHalfOnlyChange_WritesTheWholePair()
+    {
+        var buf = Sized(40, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("\U0001F4CB");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("\U0001F534");
+
+        buf.Flush(sink).ShouldBe(2);
+        sink.Text.ToString().ShouldBe("\U0001F534");
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((0, 0));
+    }
+
+    /// <summary>The mirror: U+1F4CB to U+1F0CB changes the high half and keeps the low half.</summary>
+    [Fact]
+    public void AHighHalfOnlyChange_WritesTheWholePair()
+    {
+        var buf = Sized(40, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("\U0001F4CB");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("\U0001F0CB");
+
+        buf.Flush(sink).ShouldBe(2);
+        sink.Text.ToString().ShouldBe("\U0001F0CB");
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((0, 0));
+    }
+
+    [Fact]
+    public void APairAfterUnchangedText_StartsItsRunAtTheHighHalf()
+    {
+        var buf = Sized(40, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("ab\U0001F4CB");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("ab\U0001F534");
+
+        buf.Flush(sink).ShouldBe(2);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((2, 0));
+        sink.Text.ToString().ShouldBe("\U0001F534");
+    }
+
+    [Fact]
+    public void ABmpChangeBesideAChangedPair_CoalescesIntoOneRunWithThePairWhole()
+    {
+        var buf = Sized(40, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("a\U0001F4CBb");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("a\U0001F534c");
+
+        buf.Flush(sink).ShouldBe(3);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((1, 0));
+        sink.Text.ToString().ShouldBe("\U0001F534c");
+    }
+
+    [Fact]
+    public void TheWidenedStart_ShowsInTheFlushDiagnostics()
+    {
+        var buf = Sized(40, 1);
+        buf.CollectFlushDiagnostics = true;
+        buf.MoveTo(0, 0);
+        buf.Write("ab\U0001F4CB");
+        buf.Flush(new RecordingSink());
+
+        buf.MoveTo(0, 0);
+        buf.Write("ab\U0001F534");
+        buf.Flush(new RecordingSink());
+
+        buf.LastFlushRuns.ShouldBe("(0,2)'\U0001F534'");
+    }
+
+    [Fact]
+    public void APairIsNeverJoinedAcrossRows()
+    {
+        var buf = Sized(2, 2);
+        buf.MoveTo(1, 0);
+        buf.Write("\uD83D");
+        buf.MoveTo(0, 1);
+        buf.Write("\uDCCB");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 1);
+        buf.Write("\uDD34");
+
+        buf.Flush(sink).ShouldBe(1);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((0, 1));
+    }
+
     [Theory]
     [InlineData(ColorMode.TrueColor)]
     [InlineData(ColorMode.Sgr16)]

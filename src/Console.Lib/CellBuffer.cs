@@ -313,6 +313,14 @@ public sealed class CellBuffer
     /// <see cref="ICellSink.MoveTo"/> + <see cref="ICellSink.SetPen"/> + <see cref="ICellSink.Write"/>.
     /// <see cref="CellKind.Image"/> cells break a run and are never written. <see cref="CellKind.Opaque"/>
     /// cells always count as changed.</para>
+    ///
+    /// <para>A run never starts or ends inside a surrogate pair (#47). A cell holds one UTF-16 char, so a
+    /// non-BMP glyph is a high-half cell then a low-half cell, and the diff compares cell by cell: when only
+    /// one half changed (U+1F4CB to U+1F534 keeps the high half), a run of just that half would reach the
+    /// terminal, which draws a lone surrogate as U+FFFD. So a run that would start on a low half is widened
+    /// back to its high half, and one that would end on a high half is widened forward to its low half,
+    /// within the row and never into an <see cref="CellKind.Image"/> cell or across a pen or link change.
+    /// The widened clean cell is re-sent and counted, but is not Opaque.</para>
     /// </summary>
     /// <returns>How many cells were emitted — zero meaning the screen was already correct, which is the
     /// whole point and what a test asserts on.</returns>
@@ -366,6 +374,20 @@ public sealed class CellBuffer
                 var start = c;
                 run.Clear();
 
+                // A run never starts inside a surrogate pair: a lone low half is drawn as U+FFFD, so when
+                // only the low half changed the run is widened back to its (clean) high half.
+                if (c > 0 && char.IsLowSurrogate(back.Glyph))
+                {
+                    var hj = i - 1;
+                    var high = _back[hj];
+                    if (char.IsHighSurrogate(high.Glyph) && SamePen(high, back))
+                    {
+                        start = c - 1;
+                        run.Append(high.Glyph);
+                        _front[hj] = high;
+                    }
+                }
+
                 while (c < _width)
                 {
                     var j = r * _width + c;
@@ -385,6 +407,23 @@ public sealed class CellBuffer
                     }
                     _front[j] = cell;
                     c++;
+                }
+
+                // Nor does a run end inside one: if it stopped on a high half, the clean low half after it
+                // (same pen and link, not an image) is re-sent so the terminal gets the pair whole. It is
+                // not Opaque, so it is not counted in LastFlushOpaqueCells.
+                if (c < _width && run.Length > 0 && char.IsHighSurrogate(run[run.Length - 1]))
+                {
+                    var lj = r * _width + c;
+                    var low = _back[lj];
+                    if (char.IsLowSurrogate(low.Glyph)
+                        && low.Kind != CellKind.Image
+                        && low.Style == pen && low.Reverse == reverse && low.Bold == bold && low.Link == link)
+                    {
+                        run.Append(low.Glyph);
+                        _front[lj] = low;
+                        c++;
+                    }
                 }
 
                 sink.MoveTo(start, r);
@@ -420,6 +459,11 @@ public sealed class CellBuffer
     /// </para>
     /// </summary>
     public int LastFlushOpaqueCells { get; private set; }
+
+    /// <summary>Whether two cells can share one emitted run: same pen, reverse, bold and link, and neither an image.</summary>
+    private static bool SamePen(Cell a, Cell b)
+        => a.Kind != CellKind.Image && b.Kind != CellKind.Image
+           && a.Style == b.Style && a.Reverse == b.Reverse && a.Bold == b.Bold && a.Link == b.Link;
 
     /// <summary>An Opaque cell is always dirty — that is what "we could not model this" buys.</summary>
     private static bool IsDirty(in Cell back, in Cell front)
