@@ -287,3 +287,251 @@ Alt [─────────────────────────
 |---|---|---|---|---|
 | fill against track | #c4502f | #dcdce4 | 3.40 | 3.0 |
 | marker with 3/8 of its cell filled | #1a1a1a | #dcdce4 | 12.76 | 3.0 |
+
+## Labels (#130)
+
+The value written inside the bar, on the fill, across the fill's edge and on the track at 0 %, at 12 and 40 cells, in Sgr16 and TrueColor, in a dark and a light palette (background track). Each label cell's text colour is listed against what lies under it.
+
+### 12 cells, Sgr16, dark palette
+
+```
+62%█┃██▌
+10%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| on the fill: '2' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| straddling the edge: '1' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| straddling the edge: '0' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+| straddling the edge: '%' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the track at 0 %: '0' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the track at 0 %: '%' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+
+### 12 cells, Sgr16, light palette
+
+```
+62%█┃██▌
+10%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the fill: '2' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| straddling the edge: '1' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| straddling the edge: '0' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+| straddling the edge: '%' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+| on the track at 0 %: '0' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+| on the track at 0 %: '%' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+
+### 12 cells, TrueColor, dark palette
+
+```
+62%█┃██▌
+10%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| on the fill: '2' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| straddling the edge: '1' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| straddling the edge: '0' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+| straddling the edge: '%' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+| on the track at 0 %: '0' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+| on the track at 0 %: '%' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+
+### 12 cells, TrueColor, light palette
+
+```
+62%█┃██▌
+10%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| on the fill: '2' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| straddling the edge: '1' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| straddling the edge: '0' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+| straddling the edge: '%' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+| on the track at 0 %: '0' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+| on the track at 0 %: '%' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+
+### 40 cells, Sgr16, dark palette
+
+```
+62%█████████████┃███████▊
+3%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| on the fill: '2' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| straddling the edge: '3' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| straddling the edge: '%' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the track at 0 %: '0' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the track at 0 %: '%' on the track | #ffffff | #0000aa | 13.29 | 4.5 |
+
+### 40 cells, Sgr16, light palette
+
+```
+62%█████████████┃███████▊
+3%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the fill: '2' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| straddling the edge: '3' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| straddling the edge: '%' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+| on the track at 0 %: '0' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+| on the track at 0 %: '%' on the track | #000000 | #aaaaaa | 9.04 | 4.5 |
+
+### 40 cells, TrueColor, dark palette
+
+```
+62%█████████████┃███████▊
+3%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| on the fill: '2' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| straddling the edge: '3' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| straddling the edge: '%' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+| on the track at 0 %: '0' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+| on the track at 0 %: '%' on the track | #f2f2f2 | #3a3a4c | 9.93 | 4.5 |
+
+### 40 cells, TrueColor, light palette
+
+```
+62%█████████████┃███████▊
+3%
+0%
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| on the fill: '6' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| on the fill: '2' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| straddling the edge: '3' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| straddling the edge: '%' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+| on the track at 0 %: '0' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+| on the track at 0 %: '%' on the track | #1a1a1a | #dcdce4 | 12.76 | 4.5 |
+
+## Shade track (5.50)
+
+The status line's usage bars, 10 cells: ░ track in the fill's own colour on the terminal's background. A label cell on the fill is judged at 4.5:1; one on the track takes the track's colour on a background the terminal chooses, so it is listed against the palette's screen colour and not judged.
+
+### Sgr16, dark palette
+
+```
+┃░4%░░░░░░
+██▒25%┃░░░
+62%█┃█░░░░
+97%█████┃▓
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell: '4' on the terminal's background (the palette's screen) | #55ff55 | #000000 | 15.82 | not judged |
+| 4 %, marker in the first cell: '%' on the terminal's background (the palette's screen) | #55ff55 | #000000 | 15.82 | not judged |
+| 25 %, marker in the 7th cell: '2' on the terminal's background (the palette's screen) | #55ff55 | #000000 | 15.82 | not judged |
+| 25 %, marker in the 7th cell: '5' on the terminal's background (the palette's screen) | #55ff55 | #000000 | 15.82 | not judged |
+| 25 %, marker in the 7th cell: '%' on the terminal's background (the palette's screen) | #55ff55 | #000000 | 15.82 | not judged |
+| 62 %, marker on the fill: '6' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| 62 %, marker on the fill: '2' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| 62 %, marker on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| 97 %, marker on the fill: '9' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| 97 %, marker on the fill: '7' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+| 97 %, marker on the fill: '%' on the fill | #000000 | #55ff55 | 15.82 | 4.5 |
+
+### Sgr16, light palette
+
+```
+┃░4%░░░░░░
+██▒25%┃░░░
+62%█┃█░░░░
+97%█████┃▓
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell: '4' on the terminal's background (the palette's screen) | #0000aa | #ffffff | 13.29 | not judged |
+| 4 %, marker in the first cell: '%' on the terminal's background (the palette's screen) | #0000aa | #ffffff | 13.29 | not judged |
+| 25 %, marker in the 7th cell: '2' on the terminal's background (the palette's screen) | #0000aa | #ffffff | 13.29 | not judged |
+| 25 %, marker in the 7th cell: '5' on the terminal's background (the palette's screen) | #0000aa | #ffffff | 13.29 | not judged |
+| 25 %, marker in the 7th cell: '%' on the terminal's background (the palette's screen) | #0000aa | #ffffff | 13.29 | not judged |
+| 62 %, marker on the fill: '6' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| 62 %, marker on the fill: '2' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| 62 %, marker on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| 97 %, marker on the fill: '9' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| 97 %, marker on the fill: '7' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+| 97 %, marker on the fill: '%' on the fill | #ffffff | #0000aa | 13.29 | 4.5 |
+
+### TrueColor, dark palette
+
+```
+┃░4%░░░░░░
+██▒25%┃░░░
+62%█┃█░░░░
+97%█████┃▓
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell: '4' on the terminal's background (the palette's screen) | #d97757 | #1e1e2e | 5.25 | not judged |
+| 4 %, marker in the first cell: '%' on the terminal's background (the palette's screen) | #d97757 | #1e1e2e | 5.25 | not judged |
+| 25 %, marker in the 7th cell: '2' on the terminal's background (the palette's screen) | #d97757 | #1e1e2e | 5.25 | not judged |
+| 25 %, marker in the 7th cell: '5' on the terminal's background (the palette's screen) | #d97757 | #1e1e2e | 5.25 | not judged |
+| 25 %, marker in the 7th cell: '%' on the terminal's background (the palette's screen) | #d97757 | #1e1e2e | 5.25 | not judged |
+| 62 %, marker on the fill: '6' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| 62 %, marker on the fill: '2' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| 62 %, marker on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| 97 %, marker on the fill: '9' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| 97 %, marker on the fill: '7' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+| 97 %, marker on the fill: '%' on the fill | #000000 | #d97757 | 6.73 | 4.5 |
+
+### TrueColor, light palette
+
+```
+┃░4%░░░░░░
+██▒25%┃░░░
+62%█┃█░░░░
+97%█████┃▓
+```
+
+| label cell | ink | background | ratio | threshold |
+|---|---|---|---|---|
+| 4 %, marker in the first cell: '4' on the terminal's background (the palette's screen) | #c4502f | #fafafa | 4.44 | not judged |
+| 4 %, marker in the first cell: '%' on the terminal's background (the palette's screen) | #c4502f | #fafafa | 4.44 | not judged |
+| 25 %, marker in the 7th cell: '2' on the terminal's background (the palette's screen) | #c4502f | #fafafa | 4.44 | not judged |
+| 25 %, marker in the 7th cell: '5' on the terminal's background (the palette's screen) | #c4502f | #fafafa | 4.44 | not judged |
+| 25 %, marker in the 7th cell: '%' on the terminal's background (the palette's screen) | #c4502f | #fafafa | 4.44 | not judged |
+| 62 %, marker on the fill: '6' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| 62 %, marker on the fill: '2' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| 62 %, marker on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| 97 %, marker on the fill: '9' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| 97 %, marker on the fill: '7' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |
+| 97 %, marker on the fill: '%' on the fill | #ffffff | #c4502f | 4.63 | 4.5 |

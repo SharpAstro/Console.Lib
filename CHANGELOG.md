@@ -9,6 +9,18 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.50
+
+Additive; closes #130. What an app needs to build its own line (a status line, a log line) on Console.Lib rather than paint a screen: the owner's Claude Code status line ([sebgod/claude-statusline](https://github.com/sebgod/claude-statusline)) is the first such consumer. With no label and the background track, `CellMeter` paints exactly what 5.49 painted: the 5.49 `Paint` overload is kept, and `Golden/CellMeter.capture.md`'s 5.49 sections are unchanged.
+
+- `CellMeter` label (#130): `Label(string?)` and `LabelStyle(VtStyle)` on the widget, and a `Paint` overload taking `label`, `labelStyle` and `trackForm`. The label starts on the bar's first cell, goes just past the marker when the marker is inside that span, and is not drawn where it fits nowhere clear of the marker, nor when it is longer than the bar or has a character not one column wide. Each label cell keeps what lies under it (fill where the fill covers half the cell, else track), and its text is the label style's colour at 4.5:1 against that, else the most contrasting of fill, track, black and white, judged on the colours the terminal shows. No bold. #130's third placement rule, "directly before the marker", cannot hold once the first has failed (the marker is inside the first span, so no span ends before it), so there is no code for it.
+- `CellMeterTrack.Shade`: the track as ░ in the track colour on the terminal's own background, the fill's edge as a quarter shade ░ ▒ ▓, and no background colour except under a marker or label on the fill, so the bar reads on dark and light palettes in the theme's 16 colours. Its labels sit on whole fill cells, else in the track one plain ░ in, else touching the fill's edge, in the track colour on the track. The status line's usage bars, moved in.
+- `LineViewport`: a one-row `ITerminalViewport` that collects what is painted as a string, written left to right.
+- `VtText`: `RuneWidth`, `Width` and `Clip` for text that carries its own escapes. Escapes (CSI, OSC, DCS and the other string escapes, short escapes) and controls take no columns; East Asian Wide and Fullwidth characters take two (Unicode 15.1, checked against Python 3.13's `unicodedata`), combining marks, format characters and variation selectors none. `Clip` cuts on a character boundary outside any escape, adds the ellipsis, and closes a style or an OSC 8 link open at the cut.
+- `Osc8` is public. `VtStyle.BoldOn` and `BoldOff` sit beside `ReverseOn` and `ReverseOff`.
+- Not in it: a 256-colour `ColorMode`, and bold or reverse as `VtStyle` fields. Bold and reverse are pen attributes here (`Cell.Bold`, `Cell.Reverse`), not colours, so they stay out of the colour pair; a 256-colour mode would need `CellBuffer` to parse `38;5;N` back into a pen, and the first consumer has its fixed colours as exact RGB values, which `TrueColor` writes.
+- Tests: `CellMeterLabelTests` (fill only, track only, straddling, the marker, 0 and 100 %, too narrow, wide characters, the 4.5:1 fallback under Sgr16 and TrueColor, no label against the 5.49 overload, the widget, and the shade track's glyphs, marker and label placement), `VtTextTests`, `LineViewportTests`, and two capture sections: labels at 12 and 40 cells in Sgr16 and TrueColor in a dark and a light palette, each label cell's contrast listed and held to 4.5:1, and the shade track as the status line draws it.
+
 ## 5.49
 
 Additive; closes #127.
