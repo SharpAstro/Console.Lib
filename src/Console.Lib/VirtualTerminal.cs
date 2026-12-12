@@ -81,6 +81,7 @@ public sealed class VirtualTerminal : IVirtualTerminal
     private bool _frameOpen;
 
     private HashSet<TerminalCapability> _deviceCapabilities = [];
+    private TerminalPalette _palette = TerminalPalette.Nominal;
     private TermCell? _cellSize;
     private bool _alternateScreen;
     private Stream? _stdIn;
@@ -144,9 +145,14 @@ public sealed class VirtualTerminal : IVirtualTerminal
             return;
         }
 
-        // DECRQM for mode 2026 rides in front of DA1 so the probe costs no extra round trip: a terminal that
-        // knows DECRQM answers it first, one that does not just answers DA1.
-        var daResponse = await GetControlSequenceResponseAsync(QuerySynchronizedOutputEscape + "\e[0c", 'c');
+        // The palette queries (OSC 10, 11 and 4) and DECRQM for mode 2026 ride in front of DA1 so the probe costs no
+        // extra round trip: a terminal answers in order, what it does not know it leaves unanswered, and DA1, which
+        // every terminal answers, comes last. The reply is read until DA1's own end, not to the first 'c': an OSC
+        // answer such as rgb:cccc/cccc/cccc has 'c' in it as a hex digit.
+        var daResponse = await GetControlSequenceResponseAsync(
+            TerminalPalette.Queries + QuerySynchronizedOutputEscape + "\e[0c", EndsWithDeviceAttributes);
+        var asked = TerminalPalette.FromReplies(daResponse, out daResponse);
+        _palette = asked ?? (_fixedColorMode is null ? TerminalPalette.FromEnvironment() : TerminalPalette.Nominal);
         (_sync2026, daResponse) = ParseSynchronizedOutputReply(daResponse);
         _deviceCapabilities = [.. daResponse
                 .TrimStart('\e', '[', '?')
@@ -202,6 +208,13 @@ public sealed class VirtualTerminal : IVirtualTerminal
             return _deviceCapabilities.Contains(TerminalCapability.Color);
         }
     }
+
+    /// <summary>
+    /// The colours this terminal shows: what it answered at <see cref="InitAsync"/> (OSC 4, 10 and 11), else
+    /// <see cref="TerminalPalette.FromEnvironment"/>; <see cref="TerminalPalette.Nominal"/> before then. Its
+    /// <see cref="TerminalPalette.Description"/> says which, for the app's log.
+    /// </summary>
+    public TerminalPalette Palette => _palette;
 
     public ColorMode ColorMode => _fixedColorMode ?? ResolveColorMode(s_isOutputRedirected || _noConsole, s_noColor,
         _initialized && _deviceCapabilities.Contains(TerminalCapability.Color));
@@ -459,6 +472,32 @@ public sealed class VirtualTerminal : IVirtualTerminal
 
     /// <summary>End synchronized update.</summary>
     internal const string EndSyncEscape = "\e[?2026l";
+
+    /// <summary>
+    /// Whether <paramref name="reply"/> ends with a whole primary device attributes reply, <c>ESC [ ? 61 ; 4 ; ... c</c>
+    /// (the <c>?</c> taken as optional): the end of the start-up probe, whatever rode in front of it.
+    /// </summary>
+    internal static bool EndsWithDeviceAttributes(StringBuilder reply)
+    {
+        var i = reply.Length - 1;
+        if (i < 0 || reply[i] != 'c')
+        {
+            return false;
+        }
+
+        i--;
+        while (i >= 0 && (char.IsAsciiDigit(reply[i]) || reply[i] == ';'))
+        {
+            i--;
+        }
+
+        if (i >= 0 && reply[i] == '?')
+        {
+            i--;
+        }
+
+        return i >= 1 && reply[i] == '[' && reply[i - 1] == '\e';
+    }
 
     /// <summary>
     /// Pulls the DECRQM reply (<c>ESC [ ? 2026 ; N $ y</c>) out of the combined DECRQM + DA1 response.
@@ -971,7 +1010,10 @@ public sealed class VirtualTerminal : IVirtualTerminal
         return ValueTask.CompletedTask;
     }
 
-    private static async Task<string> GetControlSequenceResponseAsync(string sequence, char terminator)
+    private static Task<string> GetControlSequenceResponseAsync(string sequence, char terminator)
+        => GetControlSequenceResponseAsync(sequence, reply => reply.Length > 0 && reply[^1] == terminator);
+
+    private static async Task<string> GetControlSequenceResponseAsync(string sequence, Func<StringBuilder, bool> isComplete)
     {
         if (s_isInputRedirected) return string.Empty;
 
@@ -981,7 +1023,7 @@ public sealed class VirtualTerminal : IVirtualTerminal
         try
         {
             return await ReadResponseAsync(
-                terminator,
+                isComplete,
                 () => System.Console.KeyAvailable,
                 () => System.Console.ReadKey(true).KeyChar,
                 d => Task.Delay(d));
@@ -999,8 +1041,20 @@ public sealed class VirtualTerminal : IVirtualTerminal
     /// <c>maxIdlePolls</c> consecutive empty polls pass since the last byte, so a reply split over several
     /// writes (DECRQM then DA1) is read whole.
     /// </summary>
-    internal static async Task<string> ReadResponseAsync(
+    internal static Task<string> ReadResponseAsync(
         char terminator,
+        Func<bool> keyAvailable,
+        Func<char> readKey,
+        Func<TimeSpan, Task> delay,
+        int maxIdlePolls = 10)
+        => ReadResponseAsync(reply => reply[^1] == terminator, keyAvailable, readKey, delay, maxIdlePolls);
+
+    /// <summary>
+    /// As the overload taking a terminator, but done when <paramref name="isComplete"/> says the reply read so far is
+    /// whole; it is asked after each character.
+    /// </summary>
+    internal static async Task<string> ReadResponseAsync(
+        Func<StringBuilder, bool> isComplete,
         Func<bool> keyAvailable,
         Func<char> readKey,
         Func<TimeSpan, Task> delay,
@@ -1015,7 +1069,7 @@ public sealed class VirtualTerminal : IVirtualTerminal
                 idle = 0;
                 var ch = readKey();
                 response.Append(ch);
-                if (ch == terminator) break;
+                if (isComplete(response)) break;
             }
             else
             {

@@ -68,6 +68,12 @@ public interface ITerminalViewport
     ColorMode ColorMode => ColorMode.Sgr16;
 
     /// <summary>
+    /// The colours this terminal shows, which a painter judges contrast on (<see cref="CellMeter"/>). Defaults to
+    /// <see cref="TerminalPalette.Nominal"/>, not known, which judges as Console.Lib did before 5.51.
+    /// </summary>
+    TerminalPalette Palette => TerminalPalette.Nominal;
+
+    /// <summary>
     /// How this terminal spells a named icon. Defaults to <see cref="CellIconStyle.Plain"/>; a host that knows its terminal
     /// draws emoji two cells wide may choose <see cref="CellIconStyle.Emoji"/> (<see cref="VirtualTerminal.IconStyle"/>).
     /// </summary>
