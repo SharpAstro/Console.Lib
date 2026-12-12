@@ -47,7 +47,7 @@ classDiagram
         +Render()*
         +Render(clip)
     }
-    class IRowFormatter {
+    class IRowLayout {
         <<interface>>
     }
     class ITreeNode~TSelf~ {
@@ -99,7 +99,7 @@ classDiagram
     CellMeter --|> Widget
     CellGauge --|> Widget
     Canvas --|> Widget
-    ScrollableList ..> IRowFormatter : TItem
+    ScrollableList ..> IRowLayout : TItem
     TreeView ..> ITreeNode : TItem
 
     Panel --> Widget : children
@@ -420,16 +420,17 @@ bar.Text(" Ready")
 
 ### ScrollableList\<TItem\>
 
-Multi-row scrollable list with an optional header. Items must implement `IRowFormatter`:
+Multi-row scrollable list with an optional header. Items must implement `IRowLayout`:
 
 ```csharp
-public interface IRowFormatter
+public interface IRowLayout
 {
-    string FormatRow(int width, ColorMode colorMode);
+    Layout.Node BuildRow(in RowContext context);
+    void PaintFill(ITerminalViewport viewport, Layout.Content.Fill fill, Rect<int> rect, in RowContext context) { }
 }
 ```
 
-Each item produces its own styled row string (including VT escape codes and padding to full width). The list handles scrolling and empty-row rendering:
+Each item describes its row as a layout tree (structure and colour, never padding or escapes); the list arranges it into the row and paints it through `CellLayout`. The list handles scrolling and empty-row rendering:
 
 ```csharp
 var list = new ScrollableList<MyRow>(viewport)
@@ -441,6 +442,31 @@ var list = new ScrollableList<MyRow>(viewport)
 
 int visibleRows = list.VisibleRows; // data rows (excludes header)
 ```
+
+#### A meter in a list row
+
+A row hosts a `CellMeter` or `CellGauge` by leaving a keyed `Fill` leaf in its tree and painting it from
+`PaintFill`; the row's data stays on the row and the host needs no paint pass of its own:
+
+```csharp
+public sealed record JobRow(string Name, double Fraction) : IRowLayout
+{
+    public Layout.Node BuildRow(in RowContext context) => Layout.Builder.HStack(
+        Layout.Builder.Text(Name, 1f).WFixed(12),
+        Layout.Builder.Fill(1f, 1f, key: "progress").HStar().WStar(),
+        Layout.Builder.Text($" {Fraction:P0}", 1f).WFixed(5)).RowH(1).WStar();
+
+    public void PaintFill(ITerminalViewport viewport, Layout.Content.Fill fill, Rect<int> rect, in RowContext context)
+        => CellMeter.Paint(viewport, rect, Fraction, marker: null, FillStyle, TrackStyle, MarkerStyle);
+}
+```
+
+- `PaintFill` is called once per Fill leaf of each visible row; tell leaves apart by `fill.Key`. The rect is
+  clipped to the row's content and never covers the scrollbar column, so an overflowing meter cannot paint over the bar.
+- The meter's track needs an opaque background (`TrackStyle` above), or the eighth-block edge shows a gap.
+- Under `ColorMode.None` the cursor row's text is reverse video; the meter's cells are not.
+- A base record that implements `IRowLayout` needs `public virtual void PaintFill(...) { }` so derived records can
+  override it: a derived class's public method does not implement an interface default member by itself.
 
 #### Clickable rows: let the list bind them
 
@@ -525,6 +551,8 @@ var tree = new TreeView<DirNode>(viewport)
     .Root(rootNode)
     .Render();
 ```
+
+`ITreeNode<TSelf>` has the same `PaintFill` hook as `IRowLayout`, called with the rect clipped to the content after indent and twirl, so a meter or gauge can sit in a tree row.
 
 ### Canvas\<TSurface\>
 

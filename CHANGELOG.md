@@ -9,6 +9,19 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 5.53
+
+Additive; closes #129.
+
+TianWen's live-session progress row and Az/Alt gauge rows sit in a `ScrollableList`, whose rows painted their Fill leaves with `drawFill: null`, so a `CellMeter` or `CellGauge` in a row stayed blank unless the host ran its own paint pass over the list's geometry.
+
+- **Shape:** `IRowLayout.PaintFill(ITerminalViewport, Layout.Content.Fill, Rect<int>, in RowContext)` and the same on `ITreeNode<TSelf>`, both default interface members that paint nothing. `ScrollableList` and `TreeView` call it once per Fill leaf of each visible row, with the `RowContext` the row was built with; leaves are told apart by `fill.Key`.
+- **Clip:** the rect is viewport-relative and clipped to the row's content (the tree's: the slice after indent and twirl), never the scrollbar column, because `CellMeter` and `CellGauge` clip to the viewport only. A hidden or scrolled-out row is not called.
+- **ColorMode.None:** the cursor row's text stays reverse video; the Fill's cells are not reversed (a reversed full block would read as empty).
+- A row with no Fill leaf paints as before and is never called.
+- A base record implementing `IRowLayout` (or `ITreeNode`) needs `public virtual void PaintFill(...) { }` so derived records can override it; a derived class's public method does not implement the interface default by itself.
+- Tests: `ScrollableListRowFillTests` and `TreeViewRowFillTests` (meter and gauge at widths 24 and 80, the scrollbar column with an overflowing Fill, scrolled-out and collapsed rows, plain rows, `ColorMode.None`).
+
 ## 5.52
 
 Not purely additive: the painted marker colour of a meter (label or not) changes where its fallback would have been the label's colour (the Shade notch test flips black to white); no other 5.51 golden cell changed, the capture gained rows for the Shade track's markers on the fill. Closes #134. A pace marker on the fill never takes the colour a label on that fill takes. The marker keeps the caller's colour at 3:1 or better, as before; under 3:1 its fallback leaves out the label's colour on that fill, as `LabelInk` resolves it for a fill cell whether or not a label is drawn, so the marker's colour does not depend on the label.
