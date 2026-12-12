@@ -478,7 +478,23 @@ public class ScrollableList<TItem> : Widget where TItem : IRowLayout
                 // Without colour the row's pens say nothing, so the cursor row is reverse video instead: the
                 // terminal's own emphasis, and one NO_COLOR leaves alone. With colour the row states its own
                 // selection and is painted exactly as before.
-                CellLayout.Paint(Viewport, arranged, drawFill: null, reverse: sel && colorMode == ColorMode.None);
+                //
+                // A Fill leaf is painted by the row itself (IRowLayout.PaintFill). The rect is clipped to the row's
+                // content here because CellMeter / CellGauge clip to the viewport only, and the scrollbar column is
+                // part of the viewport: an overflowing Fill would otherwise paint over the bar. Under ColorMode.None
+                // the Fill's cells are not reversed (reverse video is for the text leaves; a reversed full block
+                // would read as empty).
+                var item = _items[itemIdx];
+                var rowIndex = row;
+                CellLayout.Paint(Viewport, arranged, (fill, rect) =>
+                {
+                    var left = Math.Max(rect.X, 0);
+                    var right = Math.Min(rect.X + rect.Width, contentWidth);
+                    var top = Math.Max(rect.Y, rowIndex);
+                    var bottom = Math.Min(rect.Y + rect.Height, rowIndex + 1);
+                    if (right - left <= 0 || bottom - top <= 0) return;
+                    item.PaintFill(Viewport, fill, new Rect<int>(left, top, right - left, bottom - top), context);
+                }, reverse: sel && colorMode == ColorMode.None);
                 rowTrees.AddRange(arranged);
             }
             else
