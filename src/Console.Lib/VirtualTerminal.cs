@@ -153,6 +153,8 @@ public sealed class VirtualTerminal : IVirtualTerminal
         {
             // Classic conhost prints an escape it is not processing as text, and the queries are about 540 bytes;
             // the alternate screen only switches processing on later. Windows Terminal and ConPTY have it already.
+            // Accepted: this is not restored on dispose (RestoreConsoleMode restores the mode EnterAlternateScreen
+            // recorded, which is already 'VT on'). Leaving output processing on is harmless and is what StreamColor does.
             WindowsConsoleInput.EnableVirtualTerminalOutput(StandardStream.Output);
         }
 
