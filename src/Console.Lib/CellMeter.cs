@@ -39,10 +39,11 @@ public enum CellMeterTrack : byte
 /// background is what lies under it: the fill colour when the fill covers at least half of that cell, else the
 /// track. Its foreground is the caller's marker colour unless that has under 3:1 contrast against that
 /// background, in which case it is the other of the two (the track colour on the fill, the fill colour on the
-/// track), so the marker reads on both whenever the fill reads against the track.
+/// track), so the marker reads on both whenever the fill reads against the track. On the fill (5.52) the track colour
+/// is passed over when it is the label's colour there: the more contrasting of black and white that is not takes its place.
 /// </para>
 /// <para>
-/// <b>Label</b> (5.50, optional: no label paints exactly as 5.49, except that a marker's fallback differs where the track was the label's colour on the fill, 5.52). The value as text inside the bar, "33%", since a
+/// <b>Label</b> (5.50, optional: no label paints exactly as 5.49, bar and marker fallback aside, see Marker). The value as text inside the bar, "33%", since a
 /// bar alone cannot tell 90 % from 97 %. One character per cell, so a label of characters that are not one column
 /// wide (<see cref="VtText.RuneWidth"/>) is not drawn, nor one longer than the bar. It starts on the bar's first cell;
 /// if the marker falls inside that span it goes just past the marker; where it fits nowhere clear of the marker it is
@@ -242,8 +243,9 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             var bg = onFill ? fillColor : trackColor;
             var other = onFill ? trackColor : fillColor;
             var preferred = judge.Written(markerStyle.Foreground);
-            var fg = judge.Contrast(preferred, bg) >= MarkerContrast ? preferred : other;
-            if (onFill && fg.Equals(LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor)))
+            var passes = judge.Contrast(preferred, bg) >= MarkerContrast;
+            var fg = passes ? preferred : other;
+            if (!passes && onFill && fg.Equals(LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor)))
             {
                 // The track is the label's colour on the fill: the more contrasting of black and white that is not.
                 fg = MostContrastingExcept(judge, fillColor, fg, judge.Black, judge.White);

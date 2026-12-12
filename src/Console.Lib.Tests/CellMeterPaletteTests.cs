@@ -139,6 +139,26 @@ public class CellMeterPaletteTests
         buffer.BackAt(0, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
     }
 
+    [Theory]
+    [InlineData("55%")]
+    [InlineData(null)]
+    public void Background_ABlackMarkerOnYellow_KeepsBlackThoughItIsTheLabelsColour(string? label)
+    {
+        // Black on #C19C00 is 7.5:1, it passes, so it stays black with or without a label.
+        var buffer = Paint(TerminalPaletteTests.Campbell(), ColorMode.Sgr16, 1, 0.55, label, YellowFill, BlackTrack,
+            CellMeterTrack.Background, new VtStyle(SgrColor.Black, default));
+        buffer.BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
+    }
+
+    [Fact]
+    public void Background_ALabelLessNominalMeter_KeepsAMarkerThatPasses()
+    {
+        // Black on bright green #55ff55 is 15.82:1 (nominal palette): kept, as in 5.51.
+        var buffer = Paint(TerminalPalette.Nominal, ColorMode.Sgr16, 1, 0.55, null, new VtStyle(SgrColor.BrightGreen, SgrColor.Black),
+            new VtStyle(SgrColor.Blue, SgrColor.Black), CellMeterTrack.Background, new VtStyle(SgrColor.Black, default));
+        buffer.BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
+    }
+
     [Fact]
     public void ALineViewport_CarriesItsPalette()
     {
