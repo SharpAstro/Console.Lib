@@ -154,23 +154,45 @@ public sealed class TreeViewRowFillTests
     }
 
     [Fact]
-    public void ANodeUnderACollapsedParentOrScrolledOutOfViewIsNeverCalled()
+    public void ANodeUnderACollapsedParentIsNeverCalledWhileItsParentOnScreenIs()
     {
         var hidden = new Node("hid", Kind.Meter);
-        var collapsed = Parent(hidden);
+        var collapsed = new Node("col", Kind.Meter);
+        collapsed.Kids.Add(hidden);
+        var sibling = new Node("sib", Kind.Meter);
+
+        // nothing scrolled: the collapsed parent is on screen, so only its collapsed child can be the reason
+        var (b, _) = Paint(Parent(collapsed, sibling), 24, 6);
+        var screen = Screen(b);
+
+        collapsed.Calls.ShouldBeGreaterThan(0, screen);
+        sibling.Calls.ShouldBeGreaterThan(0, screen);
+        hidden.Calls.ShouldBe(0, screen);
+        screen.ShouldNotContain("hid");
+    }
+
+    [Fact]
+    public void ANodeScrolledOutOfViewIsNeverCalled()
+    {
         var kids = Enumerable.Range(0, 10).Select(i => new Node($"r{i:00}", Kind.Meter)).ToList();
         var top = new Node("top");
-        top.Kids.Add(collapsed);
         top.Kids.AddRange(kids);
-        collapsed = top.Kids[0];
 
         var (b, _) = Paint(top, 24, 4, before: t => t.HandleWheel(-3));
         var screen = Screen(b);
 
-        hidden.Calls.ShouldBe(0, screen);
         kids[0].Calls.ShouldBe(0, screen);
         kids.Count(k => k.Calls > 0).ShouldBeGreaterThan(0, screen);
         kids[9].Calls.ShouldBe(0, screen);
+    }
+
+    /// <summary>The same node as <see cref="Node"/>, plain kind, with no PaintFill of its own (the interface default).</summary>
+    private sealed class HooklessNode(string label) : ITreeNode<HooklessNode>
+    {
+        public List<HooklessNode> Kids { get; } = [];
+        public IReadOnlyList<HooklessNode> Children => Kids;
+
+        public Layout.Node BuildNodeContent(in RowContext context) => Layout.Builder.Text(label, 1f).WStar().HStar();
     }
 
     [Fact]
@@ -184,6 +206,24 @@ public sealed class TreeViewRowFillTests
         Screen(b).ShouldContain("plain 0");
         Screen(b).ShouldContain("plain 1");
         Enumerable.Range(0, 4).SelectMany(y => RowText(b, y)).Any(IsMeterGlyph).ShouldBeFalse(Screen(b));
+
+        // cell for cell the same as a tree whose nodes have no PaintFill at all
+        var expected = new CellBuffer { ColorMode = ColorMode.Sgr16 };
+        expected.Resize(24, 4);
+        var plainRoot = new HooklessNode("root");
+        plainRoot.Kids.AddRange(Enumerable.Range(0, 2).Select(i => new HooklessNode($"plain {i}")));
+        var tree = new TreeView<HooklessNode>(new CellBufferViewport(expected, 24, 4, ColorMode.Sgr16))
+            .ScrollBarStyle(ScrollBar).ThumbStyle(Thumb);
+        tree.Root(plainRoot, expandRoot: true);
+        tree.Render();
+
+        for (var y = 0; y < 4; y++)
+        {
+            for (var x = 0; x < 24; x++)
+            {
+                b.BackAt(x, y).ShouldBe(expected.BackAt(x, y), $"({x},{y})\n{Screen(b)}");
+            }
+        }
     }
 
     [Fact]
