@@ -66,9 +66,9 @@ dotnet test src/Console.Lib.Tests
 dotnet run --project src/MdCat -- README.md   # build & run the mdcat CLI in place
 ```
 
-## Debug builds (`Console.Lib.Debug`)
+## Debug builds (`SharpAstro.Console.Debug`)
 
-`ConsoleDebugInspector` (the live inspector the `Console.Lib.Inspector` MCP sidecar drives) ships in the Release
+`ConsoleDebugInspector` (the live inspector the `SharpAstro.Console.Inspector` MCP sidecar drives, which has [its own README](src/Console.Lib.Inspector/README.md)) ships in the Release
 `Console.Lib` too, from 5.27. It is inert: set `DIR_INSPECTOR=1` and `DIR_INSPECTOR_TOKEN=<a secret>` in the app's
 environment to start it, and run the sidecar with the same `DIR_INSPECTOR_TOKEN`, which it sends with every request.
 With them unset nothing listens, and `DIR_INSPECTOR=1` without a token refuses to start.
@@ -77,7 +77,7 @@ A trimmed or NativeAOT published app has no inspector at all unless it was publi
 the verbs and the command server, and `DIR_INSPECTOR=1` then only prints one `trimmed out of this build` line on stderr.
 `tools/inspector-aot-probe` is the proof.
 
-`Console.Lib.Debug` is the same library at the same version, built Debug, and it depends on `DIR.Lib.Debug`; other
+`SharpAstro.Console.Debug` is the same library at the same version, built Debug, and it depends on `SharpAstro.DIR.Debug`; other
 `#if DEBUG` types are only in it. Reference one or the other by configuration (Visual Studio needs a
 restore after switching):
 
