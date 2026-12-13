@@ -256,6 +256,66 @@ public class CellBufferTests
         sink.Moves.ShouldHaveSingleItem().ShouldBe((0, 1));
     }
 
+    [Fact]
+    public void AHighHalfInTheLastColumnIsNeverJoinedToTheNextRowsLowHalf()
+    {
+        var buf = Sized(2, 2);
+        buf.MoveTo(1, 0);
+        buf.Write("\uD83D");
+        buf.MoveTo(0, 1);
+        buf.Write("\uDCCB");
+        buf.MoveTo(1, 1);
+        buf.Write("\uD83D");
+        buf.Flush(new RecordingSink());
+
+        // Row 0's high half changes with a low half waiting at (0,1); row 1's high half is on the last row.
+        var sink = new RecordingSink();
+        buf.MoveTo(1, 0);
+        buf.Write("\uD83C");
+        buf.MoveTo(1, 1);
+        buf.Write("\uD83C");
+
+        buf.Flush(sink).ShouldBe(2);
+        sink.Moves.ShouldBe([(1, 0), (1, 1)]);
+        sink.Text.ToString().ShouldBe("\uD83C\uD83C");
+    }
+
+    [Fact]
+    public void AnImageCellAfterAChangedHighHalfIsNotWidenedInto()
+    {
+        var buf = Sized(4, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("📋");
+        buf.Flush(new RecordingSink());
+
+        buf.MarkImage(1, 0, 1, 1);
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("\uD83C");
+
+        buf.Flush(sink).ShouldBe(1);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((0, 0));
+        sink.Text.ToString().ShouldBe("\uD83C");
+    }
+
+    [Fact]
+    public void AnImageCellBeforeAChangedLowHalfIsNotWidenedBackInto()
+    {
+        var buf = Sized(4, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("📋");
+        buf.Flush(new RecordingSink());
+
+        buf.MarkImage(0, 0, 1, 1);
+        var sink = new RecordingSink();
+        buf.MoveTo(1, 0);
+        buf.Write("\uDD34");
+
+        buf.Flush(sink).ShouldBe(1);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((1, 0));
+        sink.Text.ToString().ShouldBe("\uDD34");
+    }
+
     [Theory]
     [InlineData(ColorMode.TrueColor)]
     [InlineData(ColorMode.Sgr16)]
