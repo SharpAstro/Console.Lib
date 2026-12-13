@@ -388,41 +388,50 @@ public sealed class CellBuffer
                     }
                 }
 
-                while (c < _width)
+                // The run is extended until it stops for good: after a forward widen (below) the cells past the
+                // re-sent low half may still be dirty with the same pen, and they join this run rather than
+                // start a second one with its own cursor move.
+                var extending = true;
+                while (extending)
                 {
-                    var j = r * _width + c;
-                    var cell = _back[j];
-                    if (cell.Kind == CellKind.Image) break;
-                    if (!IsDirty(cell, _front[j])) break;
-                    if (cell.Style != pen || cell.Reverse != reverse || cell.Bold != bold) break;
-
-                    // A link boundary breaks the run for the same reason a pen change does: the sink can
-                    // only state one target for the glyphs it is about to write.
-                    if (cell.Link != link) break;
-
-                    run.Append(cell.Glyph == '\0' ? ' ' : cell.Glyph);
-                    if (cell.Kind == CellKind.Opaque)
+                    extending = false;
+                    while (c < _width)
                     {
-                        LastFlushOpaqueCells++;
-                    }
-                    _front[j] = cell;
-                    c++;
-                }
+                        var j = r * _width + c;
+                        var cell = _back[j];
+                        if (cell.Kind == CellKind.Image) break;
+                        if (!IsDirty(cell, _front[j])) break;
+                        if (cell.Style != pen || cell.Reverse != reverse || cell.Bold != bold) break;
 
-                // Nor does a run end inside one: if it stopped on a high half, the clean low half after it
-                // (same pen and link, not an image) is re-sent so the terminal gets the pair whole. It is
-                // not Opaque, so it is not counted in LastFlushOpaqueCells.
-                if (c < _width && run.Length > 0 && char.IsHighSurrogate(run[run.Length - 1]))
-                {
-                    var lj = r * _width + c;
-                    var low = _back[lj];
-                    if (char.IsLowSurrogate(low.Glyph)
-                        && low.Kind != CellKind.Image
-                        && low.Style == pen && low.Reverse == reverse && low.Bold == bold && low.Link == link)
-                    {
-                        run.Append(low.Glyph);
-                        _front[lj] = low;
+                        // A link boundary breaks the run for the same reason a pen change does: the sink can
+                        // only state one target for the glyphs it is about to write.
+                        if (cell.Link != link) break;
+
+                        run.Append(cell.Glyph == '\0' ? ' ' : cell.Glyph);
+                        if (cell.Kind == CellKind.Opaque)
+                        {
+                            LastFlushOpaqueCells++;
+                        }
+                        _front[j] = cell;
                         c++;
+                    }
+
+                    // Nor does a run end inside one: if it stopped on a high half, the clean low half after it
+                    // (same pen and link, not an image) is re-sent so the terminal gets the pair whole. It is
+                    // not Opaque, so it is not counted in LastFlushOpaqueCells.
+                    if (c < _width && run.Length > 0 && char.IsHighSurrogate(run[run.Length - 1]))
+                    {
+                        var lj = r * _width + c;
+                        var low = _back[lj];
+                        if (char.IsLowSurrogate(low.Glyph)
+                            && low.Kind != CellKind.Image
+                            && low.Style == pen && low.Reverse == reverse && low.Bold == bold && low.Link == link)
+                        {
+                            run.Append(low.Glyph);
+                            _front[lj] = low;
+                            c++;
+                            extending = true;
+                        }
                     }
                 }
 

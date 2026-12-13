@@ -223,6 +223,26 @@ public class CellBufferTests
     }
 
     [Fact]
+    public void ABmpChangeAfterAPairWhoseHighHalfChanged_StaysInTheSameRun()
+    {
+        // The mirror of the test above: the high half changes (D83D to D83C), the low half stays, and
+        // the cell after the pair changes too. The forward widen re-sends the clean low half and the
+        // run goes on to 'd', so there is one cursor move, not a second run at (3,0).
+        var buf = Sized(40, 1);
+        buf.MoveTo(0, 0);
+        buf.Write("a\U0001F4CBc");
+        buf.Flush(new RecordingSink());
+
+        var sink = new RecordingSink();
+        buf.MoveTo(0, 0);
+        buf.Write("a\U0001F0CBd");
+
+        buf.Flush(sink).ShouldBe(3);
+        sink.Moves.ShouldHaveSingleItem().ShouldBe((1, 0));
+        sink.Text.ToString().ShouldBe("\U0001F0CBd");
+    }
+
+    [Fact]
     public void TheWidenedStart_ShowsInTheFlushDiagnostics()
     {
         var buf = Sized(40, 1);
