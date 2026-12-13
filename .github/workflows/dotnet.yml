@@ -57,13 +57,13 @@ jobs:
     # could fail to compile. The twin is Debug by definition, whatever BUILD_CONF is, and
     # depends on DIR.Lib.Debug rather than DIR.Lib.
     # GeneratePackageOnBuild is off so bin/Debug holds no second copy of the nupkg: the upload's
-    # '**/*.nupkg' glob (and the push after it) must see Console.Lib.Debug exactly once, from artifacts/debug-twin.
-    - name: Pack Console.Lib.Debug twin
+    # '**/*.nupkg' glob (and the push after it) must see SharpAstro.Console.Debug exactly once, from artifacts/debug-twin.
+    - name: Pack SharpAstro.Console.Debug twin
       run: dotnet pack src/Console.Lib/Console.Lib.csproj -c Debug -p:DebugTwin=true -p:GeneratePackageOnBuild=false -p:Version=${VERSION_PREFIX}${VERSION_REV}${VERSION_HASH} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true -o artifacts/debug-twin
     # Proves a Debug consumer compiles against the twin alone (it references ConsoleDebugInspector) and
     # that the restore pulled DIR.Lib.Debug, not DIR.Lib. The version is the stamped one without the
     # +sha build metadata (NuGet ignores it when matching, so a plain reference is enough).
-    - name: Check Console.Lib.Debug twin
+    - name: Check SharpAstro.Console.Debug twin
       run: dotnet build tools/debug-twin-check/DebugTwinCheck.csproj -c Debug -p:ConsoleLibDebugVersion=${VERSION_PREFIX}${VERSION_REV}
     # mdcat is a .NET tool (PackAsTool); tool packaging needs the publish-gather
     # that only `dotnet pack` does, so it can't ride GeneratePackageOnBuild like

@@ -23,7 +23,7 @@ This repo also ships **[mdcat](src/MdCat/README.md)** — a `cat`-for-Markdown C
 ## Quick start
 
 ```bash
-dotnet add package Console.Lib
+dotnet add package SharpAstro.Console
 ```
 
 ```csharp
@@ -48,7 +48,7 @@ half-block, auto-detected). Color support is auto-detected, with a richer GitHub
 palette on truecolor terminals.
 
 ```bash
-dotnet tool install --global mdcat   # .NET global tool (needs the .NET 10 runtime)
+dotnet tool install --global SharpAstro.Mdcat   # .NET global tool (needs the .NET 10 runtime)
 mdcat README.md                      # render a file
 cat notes.md | mdcat -               # render from stdin
 ```
@@ -83,10 +83,10 @@ restore after switching):
 
 ```xml
 <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-  <PackageReference Include="Console.Lib.Debug" Version="5.12.*" />
+  <PackageReference Include="SharpAstro.Console.Debug" Version="6.0.*" />
 </ItemGroup>
 <ItemGroup Condition="'$(Configuration)' != 'Debug'">
-  <PackageReference Include="Console.Lib" Version="5.12.*" />
+  <PackageReference Include="SharpAstro.Console" Version="6.0.*" />
 </ItemGroup>
 ```
 

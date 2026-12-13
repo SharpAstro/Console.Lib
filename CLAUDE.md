@@ -55,14 +55,16 @@ The workflow value used to be the exception, a static `env:` entry restating the
 
 The property is called `VersionMajorMinor` rather than something Console.Lib-specific because **every SharpAstro repo now uses this same pattern under this same name** (DIR.Lib, SdlVulkan.Renderer, WebGl.Renderer, Codecs, Fonts.Lib, FITS.Lib, SER.Lib, Lzip.Lib, LAN.Lib, FC.SDK, QHYCCD.SDK, ZWOptical.SDK, TianWen.DAL). One name means one thing to grep for when checking whether a repo is on the pattern.
 
-`src/Console.Lib.Inspector/Console.Lib.Inspector.csproj` keeps its own `<VersionPrefix>` (`1.0.0`) on purpose — it is a separately versioned MCP-server package. CI overrides it via the solution-wide `-p:Version` regardless.
+`src/Console.Lib.Inspector/Console.Lib.Inspector.csproj` states no `<VersionPrefix>`: the inspector package is melded to the library's version like everything else here (nuget.org has it at the library's numbers).
+
+**Package ids** (6.0, SharpAstro/.github#20): `SharpAstro.Console`, `SharpAstro.Console.Debug`, `SharpAstro.Console.Inspector` and `SharpAstro.Mdcat`; up to 5.54 they were `Console.Lib`, `Console.Lib.Debug`, `Console.Lib.Inspector` and `mdcat`, now deprecated. Only the package ids carry the prefix: the repo, the csproj files, the assemblies, the namespaces and the commands (`console-inspector`, `mdcat`) keep their names.
 
 The **mdcat** global tool's version is melded to Console.Lib's: CI passes the same `-p:Version` to the whole solution, and a dedicated `dotnet pack src/MdCat` step (mdcat is `PackAsTool`, so it can't use `GeneratePackageOnBuild`) publishes it to nuget.org alongside the library. Deriving its `VersionPrefix` keeps the LOCAL build in step too. (mdcat *binaries* — the native AOT GitHub Releases from `mdcat-release.yml` — are independent, tag-driven via `mdcat-vX.Y.Z`.)
 
-The same version also stamps the **Console.Lib.Debug** twin: CI packs `src/Console.Lib` a second time with
+The same version also stamps the **SharpAstro.Console.Debug** twin: CI packs `src/Console.Lib` a second time with
 `-c Debug -p:DebugTwin=true` (and `-p:GeneratePackageOnBuild=false`, so bin/Debug holds no second nupkg), because
 the Release Console.Lib has no remaining `#if DEBUG` types. (`ConsoleDebugInspector`, `IInspectableTerminal` and the injected-input queue are no longer among them: from 5.27 they compile into Release, inert unless the process sets `DIR_INSPECTOR=1` and `DIR_INSPECTOR_TOKEN`; with them unset nothing listens, and the `Console.Lib.Inspector` sidecar sends `DIR_INSPECTOR_TOKEN` as a top-level `token` field on every request.) Under `DebugTwin` the csproj forces the DIR.Lib package path and
-references DIR.Lib.Debug instead of DIR.Lib; the `DIR.Lib` and `DIR.Lib.Debug` pins in `Directory.Packages.props`
+references SharpAstro.DIR.Debug instead of SharpAstro.DIR; the `SharpAstro.DIR` and `SharpAstro.DIR.Debug` pins in `Directory.Packages.props`
 move together. `tools/debug-twin-check` is a consumer with no ProjectReference that compiles against that package
 only and fails if its restore pulled the plain DIR.Lib
 (`dotnet build tools/debug-twin-check/DebugTwinCheck.csproj -c Debug`, after a twin pack into

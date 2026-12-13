@@ -23,7 +23,10 @@
     <PackAsTool>true</PackAsTool>
     <PackageType>McpServer</PackageType>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>Console.Lib.Inspector</PackageId>
+    <!-- The package id carries the org prefix (SharpAstro/.github#20). Up to 5.54 it was published as
+         Console.Lib.Inspector, deprecated on nuget.org in favour of this id; the move (and SharpAstro.DIR 12.0 under it) is
+         why 6.0 is a major release. The assembly, the csproj and the namespace keep their names. -->
+    <PackageId>SharpAstro.Console.Inspector</PackageId>
     <ToolCommandName>console-inspector</ToolCommandName>
     <!-- No VersionPrefix: melded to the library via VersionMajorMinor in
          ../Directory.Build.props. This used to read 1.0.0 to mark the inspector as

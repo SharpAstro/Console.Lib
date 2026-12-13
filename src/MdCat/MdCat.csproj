@@ -22,7 +22,10 @@
          performs (a plain build emits a tools/ folder with no payload), so
          dotnet.yml runs an explicit `dotnet pack src/MdCat` step. The same
          -p:Version CI passes to the solution melds this with Console.Lib. -->
-    <PackageId>mdcat</PackageId>
+    <!-- The package id carries the org prefix (SharpAstro/.github#20). Up to 5.54 it was published as
+         mdcat, deprecated on nuget.org in favour of this id; the move (and SharpAstro.DIR 12.0 under it) is
+         why 6.0 is a major release. The assembly, the csproj and the namespace keep their names. -->
+    <PackageId>SharpAstro.Mdcat</PackageId>
     <Description>A 'cat' for Markdown — render Markdown files (and stdin) to styled terminal output: headings, lists, code blocks, OSC 8 hyperlinks, and LaTeX math (sixel/sextant/half-block).</Description>
     <PackageTags>markdown;cli;terminal;cat;renderer;tool;console;latex;math</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
