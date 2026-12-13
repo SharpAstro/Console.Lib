@@ -1,5 +1,23 @@
 # Migration notes
 
+## 6.0 the packages are SharpAstro.Console and SharpAstro.Console.*
+
+Only package ids change (SharpAstro/.github#20); the code, the assemblies and the namespaces are 5.54's, so no
+source changes. Move every reference at once, together with DIR.Lib's (DIR.Lib 12.0's MIGRATION.md):
+
+| 5.x | 6.0 |
+| --- | --- |
+| `Console.Lib` | `SharpAstro.Console` |
+| `Console.Lib.Debug` | `SharpAstro.Console.Debug` |
+| `Console.Lib.Inspector` (`dnx Console.Lib.Inspector`) | `SharpAstro.Console.Inspector` (`dnx SharpAstro.Console.Inspector`; the command is still `console-inspector`) |
+| `mdcat` (`dotnet tool install --global mdcat`) | `SharpAstro.Mdcat` (`dotnet tool install --global SharpAstro.Mdcat`; the command is still `mdcat`) |
+| `DIR.Lib`, `DIR.Lib.Debug` | `SharpAstro.DIR`, `SharpAstro.DIR.Debug` |
+
+Never keep an old id beside a new one: `Console.Lib` and `SharpAstro.Console` both carry `Console.Lib.dll`, and
+`DIR.Lib` and `SharpAstro.DIR` both carry `DIR.Lib.dll`, so a graph with both fails on ambiguous types (CS0433). An
+installed `mdcat` tool is uninstalled first (`dotnet tool uninstall --global mdcat`), since both ids install the same
+command.
+
 ## 5.0 — nothing to migrate here; the migration is DIR.Lib 10.0's
 
 **There is no Console.Lib break.** Nothing was removed or renamed, `ScrollableList<T>` keeps every

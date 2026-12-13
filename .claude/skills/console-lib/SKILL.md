@@ -73,8 +73,8 @@ The build itself produces a `.nupkg` because `GeneratePackageOnBuild=true`. Loca
 
 A consumer who depends on Console.Lib via NuGet typically:
 
-1. `dotnet add package Console.Lib`
-2. (If they also want DIR.Lib's types like `DockStyle` directly) `dotnet add package DIR.Lib` — Console.Lib re-exports the namespace but consumers must reference it for `using DIR.Lib;` to compile.
+1. `dotnet add package SharpAstro.Console`
+2. (If they also want DIR.Lib's types like `DockStyle` directly) `dotnet add package SharpAstro.DIR` — Console.Lib re-exports the namespace but consumers must reference it for `using DIR.Lib;` to compile.
 3. `using CL = global::Console.Lib;` if their codebase has a `Console` namespace collision (the library's namespace shadows `System.Console`).
 
 The `CL` alias pattern shows up in every consumer (filetreewalker, the LALR TUI, etc.).

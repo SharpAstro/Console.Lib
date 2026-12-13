@@ -9,6 +9,17 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.0
+
+**The packages move under the `SharpAstro.` prefix** (SharpAstro/.github#20), on DIR.Lib's own move. Only the
+package ids change: the assemblies, the csproj files and the namespaces (`Console.Lib`, ...) are the same, and the
+code is 5.54's. `Console.Lib` is now `SharpAstro.Console`, `Console.Lib.Debug` `SharpAstro.Console.Debug`,
+`Console.Lib.Inspector` `SharpAstro.Console.Inspector` (command still `console-inspector`) and `mdcat`
+`SharpAstro.Mdcat` (command still `mdcat`). The dependency moves from `DIR.Lib` 11.138 to `SharpAstro.DIR` 12.0
+(12.0.14821, which is DIR.Lib 11.140 under its new id), and the twin from `DIR.Lib.Debug` to `SharpAstro.DIR.Debug`.
+The old ids are deprecated on nuget.org. It is a major release because a graph holding an old id beside a package
+that depends on the new one restores the same assembly twice; [MIGRATION.md](MIGRATION.md) has the port.
+
 ## 5.54
 
 Fix; closes #47. A non-BMP glyph is two cells (high half, low half), and the diff compares cell by cell, so a

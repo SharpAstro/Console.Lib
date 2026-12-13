@@ -102,7 +102,7 @@ set `NO_COLOR`) to force every image to alt text.
 ### As a .NET global tool (needs the .NET 10 runtime)
 
 ```bash
-dotnet tool install --global mdcat
+dotnet tool install --global SharpAstro.Mdcat
 ```
 
 Auto-updatable (`dotnet tool update -g mdcat`) and discoverable via
@@ -145,5 +145,5 @@ dotnet publish src/MdCat -c Release -r <rid> --self-contained -o out
 
 # or install as a .NET global tool from a local package
 dotnet pack src/MdCat -c Release
-dotnet tool install --global --add-source src/MdCat/bin/Release mdcat
+dotnet tool install --global --add-source src/MdCat/bin/Release SharpAstro.Mdcat
 ```

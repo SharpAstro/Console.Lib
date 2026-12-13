@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Console.Lib.Debug" Version="$(ConsoleLibDebugVersion)" />
+    <PackageReference Include="SharpAstro.Console.Debug" Version="$(ConsoleLibDebugVersion)" />
   </ItemGroup>
 
   <!--
@@ -30,8 +30,8 @@
     <PropertyGroup>
       <_Assets>$([System.IO.File]::ReadAllText('$(ProjectAssetsFile)'))</_Assets>
     </PropertyGroup>
-    <Error Condition="$(_Assets.Contains('&quot;DIR.Lib/'))" Text="The restore pulled the plain DIR.Lib package; Console.Lib.Debug must depend on DIR.Lib.Debug only." />
-    <Error Condition="!$(_Assets.Contains('&quot;DIR.Lib.Debug/'))" Text="The restore did not pull DIR.Lib.Debug." />
+    <Error Condition="$(_Assets.Contains('&quot;SharpAstro.DIR/'))" Text="The restore pulled the plain SharpAstro.DIR package; SharpAstro.Console.Debug must depend on SharpAstro.DIR.Debug only." />
+    <Error Condition="!$(_Assets.Contains('&quot;SharpAstro.DIR.Debug/'))" Text="The restore did not pull SharpAstro.DIR.Debug." />
   </Target>
 
 </Project>
