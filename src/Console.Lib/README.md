@@ -1,6 +1,16 @@
-# Console.Lib
+# SharpAstro.Console
 
 A .NET library for building terminal applications with dock-based layouts, widgets, mouse/keyboard input, VT styling, and Sixel graphics rendering. AOT-compatible, targeting .NET 10.
+
+```bash
+dotnet add package SharpAstro.Console
+```
+
+Up to 5.54 the package was `Console.Lib`, now deprecated in favour of this id; the assembly and the `Console.Lib`
+namespace kept their names. `SharpAstro.Console.Debug` is the same library at the same version built Debug, with the
+`#if DEBUG` types; [SharpAstro.Console.Inspector](https://www.nuget.org/packages/SharpAstro.Console.Inspector) is the
+MCP server that drives an app's inspector, and [SharpAstro.Mdcat](https://www.nuget.org/packages/SharpAstro.Mdcat) is
+`cat` for Markdown, built on this library.
 
 ## Architecture overview
 

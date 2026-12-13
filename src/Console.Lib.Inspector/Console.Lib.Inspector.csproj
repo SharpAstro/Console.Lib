@@ -56,7 +56,7 @@
     <!-- The version-stamped manifest from StampMcpServerManifest, not the placeholder source. -->
     <None Include="$(IntermediateOutputPath)server.json" Pack="true" PackagePath="/.mcp/" Visible="false" />
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
   <!--
