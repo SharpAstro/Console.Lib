@@ -9,7 +9,7 @@ public enum TerminalPaletteSource : byte
     /// <summary>
     /// Not known, and nothing assumed: the nominal VGA colours Console.Lib maps 16-colour escapes with
     /// (<see cref="SgrColorExtensions.ToRgba"/>), and no foreground or background. It is what a viewport given no
-    /// palette has; <see cref="TerminalPalette.FromEnvironment"/> now answers <see cref="Assumed"/> instead.
+    /// palette has. <see cref="TerminalPalette.FromEnvironment"/> answers <see cref="Assumed"/> where it knows nothing.
     /// </summary>
     Nominal,
 

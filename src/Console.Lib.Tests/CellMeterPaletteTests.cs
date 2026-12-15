@@ -173,10 +173,7 @@ public class CellMeterPaletteTests
         var shown = assumed[fill];
         var rival = ink == SgrColor.Black ? SgrColor.BrightWhite : SgrColor.Black;
         RGBAColor32.ContrastRatio(assumed[ink], shown).ShouldBe((float)chosen, 0.1f);
-        if (fill != SgrColor.Red)
-        {
-            RGBAColor32.ContrastRatio(assumed[rival], shown).ShouldBe((float)other, 0.1f);
-        }
+        RGBAColor32.ContrastRatio(assumed[rival], shown).ShouldBe((float)other, 0.1f);
     }
 
     [Fact]
@@ -213,8 +210,6 @@ public class CellMeterPaletteTests
 
         var assumed = Line(TerminalPalette.AssumedBecause("test"));
         var nominal = Line(TerminalPalette.Nominal);
-        TestContext.Current.SendDiagnosticMessage($"assumed: {assumed.Replace("\e", "ESC")}");
-        TestContext.Current.SendDiagnosticMessage($"nominal: {nominal.Replace("\e", "ESC")}");
         assumed.ShouldContain("30;43");
         assumed.ShouldNotContain("97;43");
         nominal.ShouldContain("97;43");
