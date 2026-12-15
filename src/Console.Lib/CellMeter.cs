@@ -78,7 +78,10 @@ public enum CellMeterTrack : byte
 /// Under <see cref="ColorMode.Sgr16"/> a colour is written as its nearest nominal colour, since the escape names one of
 /// the 16 slots, and judged as the terminal's palette shows that slot: Windows Terminal's Campbell shows yellow as
 /// #C19C00, where black text (slot Black, #0C0C0C) has 7.5:1, not the nominal #AA5500, where it has 4.0:1. With
-/// <see cref="TerminalPalette.Nominal"/>, the default, the two are the same and the meter paints as in 5.50.
+/// <see cref="TerminalPalette.Nominal"/>, the default, the two are the same and the meter paints as in 5.50. An
+/// <see cref="TerminalPaletteSource.Assumed"/> palette (what <see cref="TerminalPalette.FromEnvironment"/> returns where
+/// the terminal's colours are not known) judges the fill on Campbell's 16 colours and nothing on the track, as it has no
+/// background.
 /// </para>
 /// <para>
 /// <b>Glyph coverage</b> (checked 2026-12-12 with fontTools against C:\Windows\Fonts): Cascadia Mono and

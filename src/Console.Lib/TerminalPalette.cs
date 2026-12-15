@@ -7,8 +7,9 @@ namespace Console.Lib;
 public enum TerminalPaletteSource : byte
 {
     /// <summary>
-    /// Not known: the nominal VGA colours Console.Lib maps 16-colour escapes with (<see cref="SgrColorExtensions.ToRgba"/>),
-    /// and no foreground or background.
+    /// Not known, and nothing assumed: the nominal VGA colours Console.Lib maps 16-colour escapes with
+    /// (<see cref="SgrColorExtensions.ToRgba"/>), and no foreground or background. It is what a viewport given no
+    /// palette has; <see cref="TerminalPalette.FromEnvironment"/> now answers <see cref="Assumed"/> instead.
     /// </summary>
     Nominal,
 
@@ -17,6 +18,9 @@ public enum TerminalPaletteSource : byte
 
     /// <summary>Read from Windows Terminal's settings for the profile this process runs in.</summary>
     WindowsTerminalSettings,
+
+    /// <summary>Not known: Campbell's 16 colours are assumed, and there is no foreground or background.</summary>
+    Assumed,
 }
 
 /// <summary>
@@ -33,7 +37,8 @@ public enum TerminalPaletteSource : byte
 /// <b>Getting one.</b> A full-screen app's <see cref="VirtualTerminal"/> asks the terminal at start (OSC 4, 10 and 11,
 /// in the round trip it already makes for DA1) and falls back to <see cref="FromEnvironment"/> when nothing answers.
 /// A program that cannot ask, because its input and output are pipes (a status line, a git hook, a build step), takes
-/// <see cref="FromEnvironment"/>: under Windows Terminal that reads the settings of the profile this process runs in.
+/// <see cref="FromEnvironment"/>: under Windows Terminal that reads the settings of the profile this process runs in,
+/// and where the palette is not known it is Campbell's 16 colours as a guess (<see cref="TerminalPaletteSource.Assumed"/>).
 /// </para>
 /// </summary>
 public sealed class TerminalPalette
@@ -82,23 +87,28 @@ public sealed class TerminalPalette
     /// The palette of the terminal this process runs in, without asking it: under Windows Terminal (WT_SESSION and
     /// WT_PROFILE_ID set) the colour scheme of this profile, read from the terminal's settings and its built-in
     /// defaults, following a light/dark scheme pair by the terminal's theme and, where that follows the system, by
-    /// the desktop's app mode. Anything else is <see cref="Nominal"/>, with the reason in its <see cref="Description"/>.
+    /// the desktop's app mode. Anything else is Campbell's 16 colours as a guess (<see cref="TerminalPaletteSource.Assumed"/>),
+    /// with the reason in its <see cref="Description"/>. Why Campbell: its better text colour on yellow, green and red
+    /// (black, black, white) is the majority answer of Windows Terminal's built-in schemes, where the nominal colours
+    /// give the minority answer on yellow. <see cref="Foreground"/> and <see cref="Background"/> stay null there,
+    /// because whether the terminal is dark or light is not known.
     /// Reads two small files; no window, no console, no input.
     /// </summary>
     public static TerminalPalette FromEnvironment()
     {
         try
         {
-            return WindowsTerminalPalette.FromEnvironment(out var reason) ?? NominalBecause(reason);
+            return WindowsTerminalPalette.FromEnvironment(out var reason) ?? AssumedBecause(reason);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            return NominalBecause($"Windows Terminal's settings could not be read: {ex.Message}");
+            return AssumedBecause($"Windows Terminal's settings could not be read: {ex.Message}");
         }
     }
 
-    internal static TerminalPalette NominalBecause(string reason)
-        => new(NominalColors(), null, null, TerminalPaletteSource.Nominal, $"not known: {reason}");
+    internal static TerminalPalette AssumedBecause(string reason)
+        => new(WindowsTerminalPalette.CampbellColors(), null, null, TerminalPaletteSource.Assumed,
+            $"not known: {reason}; Windows Terminal's Campbell 16 colours are assumed");
 
     internal static TerminalPalette Create(ReadOnlySpan<RGBAColor32> colors16, RGBAColor32? foreground,
         RGBAColor32? background, TerminalPaletteSource source, string description)

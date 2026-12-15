@@ -55,6 +55,21 @@ internal static class WindowsTerminalPalette
     ];
 
     /// <summary>
+    /// Campbell's 16 colours, black..brightWhite, without its foreground and background: the one copy of the values,
+    /// used by <see cref="TerminalPalette.FromEnvironment"/> as its guess where the palette is not known.
+    /// </summary>
+    internal static RGBAColor32[] CampbellColors()
+    {
+        var colors = new RGBAColor32[16];
+        for (var i = 0; i < 16; i++)
+        {
+            TerminalPalette.TryParseColor(Campbell[i], out colors[i]);
+        }
+
+        return colors;
+    }
+
+    /// <summary>
     /// WT_SESSION and WT_PROFILE_ID are inherited by whatever a tab starts, such as VS Code's terminal, which sets
     /// TERM_PROGRAM (Windows Terminal does not) and shows its own scheme. Cheap evidence of another host.
     /// </summary>
