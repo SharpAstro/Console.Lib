@@ -374,11 +374,50 @@ public class TerminalPaletteTests
     }
 
     [Fact]
-    public void FromEnvironment_OutsideWindowsTerminal_IsNominal_WithAReason()
+    public void FromEnvironment_OutsideWindowsTerminal_IsAssumed_WithAReason()
     {
         Assert.SkipWhen(Environment.GetEnvironmentVariable("WT_SESSION") is not null, "running inside Windows Terminal");
         var p = TerminalPalette.FromEnvironment();
-        p.Source.ShouldBe(TerminalPaletteSource.Nominal);
+        p.Source.ShouldBe(TerminalPaletteSource.Assumed);
         p.Description.ShouldStartWith("not known: ");
+    }
+
+    [Fact]
+    public void AssumedBecause_IsCampbells16_WithNoForegroundOrBackground()
+    {
+        var p = TerminalPalette.AssumedBecause("the terminal was not asked");
+        for (var i = 0; i < 16; i++)
+        {
+            p[(SgrColor)i].ShouldBe(Hex(CampbellHex[i]), $"slot {i}");
+        }
+
+        p.Foreground.ShouldBeNull();
+        p.Background.ShouldBeNull();
+        p.Source.ShouldBe(TerminalPaletteSource.Assumed);
+        p.Description.ShouldStartWith("not known: ");
+        p.Description.ShouldContain("the terminal was not asked");
+        p.Description.ShouldContain("Campbell");
+    }
+
+    [Fact]
+    public void TheSourceValues_AreStable()
+    {
+        ((int)TerminalPaletteSource.Nominal).ShouldBe(0);
+        ((int)TerminalPaletteSource.Terminal).ShouldBe(1);
+        ((int)TerminalPaletteSource.WindowsTerminalSettings).ShouldBe(2);
+        ((int)TerminalPaletteSource.Assumed).ShouldBe(3);
+    }
+
+    [Fact]
+    public void Nominal_KeepsTheNominal16_AndKnowsNothingElse()
+    {
+        for (var i = 0; i < 16; i++)
+        {
+            TerminalPalette.Nominal[(SgrColor)i].ShouldBe(((SgrColor)i).ToRgba(), $"slot {i}");
+        }
+
+        TerminalPalette.Nominal.Foreground.ShouldBeNull();
+        TerminalPalette.Nominal.Background.ShouldBeNull();
+        TerminalPalette.Nominal.Source.ShouldBe(TerminalPaletteSource.Nominal);
     }
 }

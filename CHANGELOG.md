@@ -9,6 +9,25 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.1
+
+Closes #141. `TerminalPalette.FromEnvironment()` no longer falls back to the nominal CGA colours where it cannot tell
+the terminal's palette (not Windows, not in Windows Terminal, an inherited `WT_SESSION`, no `WT_PROFILE_ID`, no
+settings file, settings that cannot be read). It returns Windows Terminal's Campbell 16 colours as a guess, with
+`Foreground` and `Background` still null (dark or light is not known), the new source
+`TerminalPaletteSource.Assumed` and a `Description` that starts `not known: `, gives the reason and says Campbell's
+16 colours are assumed. Why Campbell: its better text colour on yellow, green and red (black, black, white) is the
+majority answer of Windows Terminal's built-in schemes, while the nominal yellow (#AA5500, a brown) gave the
+minority one, so `CellMeter` wrote a white label on a yellow the terminal draws as #C19C00 (white 2.3:1, black 7.5:1).
+
+This adds public API (`TerminalPaletteSource.Assumed`, the last member, value 3; the others keep 0, 1 and 2) and
+changes what is painted: a label on yellow turns from white to black (`97;43` becomes `30;43`), in status lines
+and in full-screen apps whose terminal answers nothing. Code that tests `Source == Nominal` to mean "not known" must
+also test `Assumed`.
+
+Not changed: `TerminalPalette.Nominal`, a viewport given no palette (still nominal), the escapes written (an escape
+names a slot; only the colour judged changes), and `FromReplies` (a slot the terminal did not answer stays nominal).
+
 ## 6.0
 
 **The packages move under the `SharpAstro.` prefix** (SharpAstro/.github#20), on DIR.Lib's own move. Only the

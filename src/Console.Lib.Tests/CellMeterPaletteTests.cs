@@ -159,6 +159,68 @@ public class CellMeterPaletteTests
         buffer.BackAt(5, 0).Style.Foreground.ShouldBe(SgrColor.Black.ToRgba());
     }
 
+    [Theory]
+    [InlineData(SgrColor.Yellow, SgrColor.Black, 7.5, 2.3)]
+    [InlineData(SgrColor.Green, SgrColor.Black, 5.7, 3.1)]
+    [InlineData(SgrColor.Red, SgrColor.BrightWhite, 5.4, 3.2)]
+    public void Assumed_TheLabelOnAFullFill_IsJudgedOnCampbell(SgrColor fill, SgrColor ink, double chosen, double other)
+    {
+        var assumed = TerminalPalette.AssumedBecause("test");
+        var cell = Paint(assumed, ColorMode.Sgr16, 1, null, "90%", new VtStyle(fill, SgrColor.Black), BlackTrack).BackAt(0, 0);
+        cell.Style.Foreground.ShouldBe(ink.ToRgba());
+        cell.Style.Background.ShouldBe(fill.ToRgba(), "the escape still names the fill's own slot");
+
+        var shown = assumed[fill];
+        var rival = ink == SgrColor.Black ? SgrColor.BrightWhite : SgrColor.Black;
+        RGBAColor32.ContrastRatio(assumed[ink], shown).ShouldBe((float)chosen, 0.1f);
+        if (fill != SgrColor.Red)
+        {
+            RGBAColor32.ContrastRatio(assumed[rival], shown).ShouldBe((float)other, 0.1f);
+        }
+    }
+
+    [Fact]
+    public void Assumed_ALabelAndAMarkerOnABlueShadeTrack_KeepTheTracksColour()
+    {
+        var fill = new VtStyle(SgrColor.Blue, default);
+        var track = new VtStyle(SgrColor.Blue, SgrColor.Blue);
+
+        // Campbell's blue #0037DA on its own background #0C0C0C is 2.4:1, so the known palette changes both colours.
+        var campbell = TerminalPaletteTests.Campbell();
+        RGBAColor32.ContrastRatio(campbell[SgrColor.Blue], campbell.Background!.Value).ShouldBe(2.4f, 0.1f);
+        var known = Paint(campbell, ColorMode.Sgr16, 0, 0.6, "0%", fill, track, CellMeterTrack.Shade, default);
+        known.BackAt(1, 0).Style.Foreground.ShouldNotBe(SgrColor.Blue.ToRgba());
+        known.BackAt(6, 0).Style.Foreground.ShouldNotBe(SgrColor.Blue.ToRgba());
+
+        var assumed = Paint(TerminalPalette.AssumedBecause("test"), ColorMode.Sgr16, 0, 0.6, "0%", fill, track,
+            CellMeterTrack.Shade, default);
+        assumed.BackAt(1, 0).Glyph.ShouldBe('0');
+        assumed.BackAt(1, 0).Style.Foreground.ShouldBe(SgrColor.Blue.ToRgba());
+        assumed.BackAt(6, 0).Glyph.ShouldBe('\u2503');
+        assumed.BackAt(6, 0).Style.Foreground.ShouldBe(SgrColor.Blue.ToRgba());
+    }
+
+    [Fact]
+    public void Assumed_AStatusLinesYellowBar_HasABlackLabel_WhereNominalHadAWhiteOne()
+    {
+        string Line(TerminalPalette palette)
+        {
+            var line = new LineViewport(10, ColorMode.Sgr16, palette);
+            CellMeter.Paint(line, new Rect<int>(0, 0, 10, 1), 1, null, YellowFill, BlackTrack, default, "30%", default,
+                CellMeterTrack.Background);
+            return line.ToString();
+        }
+
+        var assumed = Line(TerminalPalette.AssumedBecause("test"));
+        var nominal = Line(TerminalPalette.Nominal);
+        TestContext.Current.SendDiagnosticMessage($"assumed: {assumed.Replace("\e", "ESC")}");
+        TestContext.Current.SendDiagnosticMessage($"nominal: {nominal.Replace("\e", "ESC")}");
+        assumed.ShouldContain("30;43");
+        assumed.ShouldNotContain("97;43");
+        nominal.ShouldContain("97;43");
+        nominal.ShouldNotContain("30;43");
+    }
+
     [Fact]
     public void ALineViewport_CarriesItsPalette()
     {
