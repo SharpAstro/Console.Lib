@@ -535,10 +535,12 @@ public static class CellLayout
             Layout.IconKind.CaretUp => "\u25B2",
             Layout.IconKind.CaretDown => "\u25BC",
             // The horizontal pair: the one every font carries (see LeftTriangle for which of the block's two pairs, and
-            // why). It is smaller than the vertical pair in Cascadia Mono, Cascadia Code and Consolas (U+25BA/25C4 are
-            // 1020 by 720 font units against 1200 by 1020 for U+25B2/25BC, about 40% shorter on the base), so it does
-            // not share the vertical pair's weight there. New in DIR.Lib 9.2, and the reason a kind added there is a two-repo change: the pixel side draws it
-            // and the cell side spells it, and a kind with only one of those falls back to the placeholder.
+            // why). It is smaller than the vertical pair in Cascadia Mono, Cascadia Code and Consolas. In the two
+            // Cascadias U+25BA/25C4 are 1020 by 720 font units against 1200 by 1020 for U+25B2/25BC (about 40% shorter
+            // on the base); in Consolas 1026 by 720 against 1126 by 1126 (about 36% shorter). So it does not share the
+            // vertical pair's weight there. New in DIR.Lib 9.2, and the reason a kind added there is a two-repo change:
+            // the pixel side draws it and the cell side spells it, and a kind with only one of those falls back to the
+            // placeholder.
             // `EveryIconKindHasAGlyph_SoNoneFallsBackToThePlaceholder` is what says so, and it is exactly
             // the test that caught these two.
             Layout.IconKind.CaretLeft => LeftTriangle.ToString(),
