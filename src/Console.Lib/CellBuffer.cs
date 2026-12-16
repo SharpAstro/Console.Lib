@@ -539,6 +539,14 @@ public sealed class CellBuffer
             return consumed;
         }
 
+        // A string escape, ESC P (DCS, a Sixel image), X, '^' or '_' to ST. A cell cannot hold an image, so it is left out, but
+        // whole: its data used to be written into the cells as text. It says nothing about the pen.
+        if (text.Length >= 2 && text[1] is 'P' or 'X' or '^' or '_')
+        {
+            var end = text[2..].IndexOf("\e\\");
+            return end < 0 ? text.Length : end + 4;
+        }
+
         _penUnmodellable = true;
         return Math.Min(2, text.Length);
     }

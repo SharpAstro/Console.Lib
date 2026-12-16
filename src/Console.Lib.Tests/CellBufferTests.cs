@@ -98,6 +98,25 @@ public class CellBufferTests
         sink.Moves.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("\eP0;1q\"1;1;2;2#0;2;9;9;9#0~~\e\\")]
+    [InlineData("\e_Gf=24,s=1,v=1;AAAA\e\\")]
+    [InlineData("\e^private\e\\")]
+    public void AStringEscape_IsLeftOut_AndItsDataIsNotTakenForText(string escape)
+    {
+        var buf = Sized(20, 1);
+        buf.MoveTo(0, 0);
+        buf.Write($"ab{escape}cd");
+        buf.Flush(new RecordingSink());
+        buf.FrontRowText(0).TrimEnd().ShouldBe("abcd");
+
+        // One that does not end takes the rest with it, as an OSC does.
+        buf.MoveTo(0, 0);
+        buf.Write($"xy{escape[..^2]}");
+        buf.Flush(new RecordingSink());
+        buf.FrontRowText(0).TrimEnd().ShouldBe("xycd");
+    }
+
     /// <summary>
     /// A resized terminal has no relationship to what was on screen, so the first flush after one must
     /// repaint everything rather than trusting a stale front buffer.
