@@ -446,10 +446,12 @@ public static partial class MarkdownRenderer
                         // clickable target on supporting terminals
                         // (Windows Terminal, iTerm2, WezTerm, kitty,
                         // mintty, VS Code, GNOME). Non-supporting
-                        // terminals discard the OSC silently. The
-                        // `(url)` text after the label stays so the URL
-                        // is visible to readers + copy-pasteable from
-                        // terminals that don't render the hyperlink.
+                        // terminals discard the OSC silently. For a
+                        // [text](url) link the `(url)` text after the
+                        // label stays so the URL is visible to readers +
+                        // copy-pasteable from terminals that don't render
+                        // the hyperlink; a bare address (IsAutolink) is its
+                        // own label, so it gets no `(url)`.
                         //
                         // The OSC 8 *target* runs through linkResolver (host-supplied,
                         // e.g. mdcat resolving a relative href against the document's

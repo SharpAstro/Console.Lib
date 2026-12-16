@@ -178,6 +178,16 @@ public sealed class MarkdownRendererTests
     }
 
     [Fact]
+    public void RenderLines_BareAddress_WithoutBreakLongWordsStaysWholeUnderColour()
+    {
+        var lines = MarkdownRenderer.RenderLines($"see {LongUrl} now", 20, ColorMode.Sgr16);
+
+        lines.Select(StripEscapes).ToArray().ShouldBe(["see", LongUrl, "now"]);
+        lines[1].ShouldContain($"\e]8;;{LongUrl}\a");
+        lines[1].ShouldContain("\e]8;;\a");
+    }
+
+    [Fact]
     public void RenderLines_TableCellWithABareAddress_SizesItsColumnByTheAddressOnce()
     {
         var md = "| A |\n| --- |\n| https://example.com/more |";
@@ -220,6 +230,30 @@ public sealed class MarkdownRendererTests
         var result = MarkdownRenderer.FormatInline("[see https://x.com for more]{red}", ColorMode.Sgr16);
 
         result.ShouldContain("\e]8;;\a\e[31m for more");
+    }
+
+    [Fact]
+    public void RenderLines_TextAfterInlineCodeInAHeading_KeepsTheHeadingStyle()
+    {
+        var lines = MarkdownRenderer.RenderLines("# See `x` for more", 80, ColorMode.Sgr16);
+
+        lines[0].ShouldContain($"x{Reset}{Bold}\e[34m for more");
+    }
+
+    [Fact]
+    public void RenderLines_TextAfterInlineMathInAHeading_KeepsTheHeadingStyle()
+    {
+        var lines = MarkdownRenderer.RenderLines("# See $x$ for more", 80, ColorMode.Sgr16);
+
+        lines[0].ShouldContain($"{Reset}{Bold}\e[34m for more");
+    }
+
+    [Fact]
+    public void RenderLines_TextAfterAnImageNameInAHeading_KeepsTheHeadingStyle()
+    {
+        var lines = MarkdownRenderer.RenderLines("# See ![](pic.png) for more", 80, ColorMode.Sgr16);
+
+        lines[0].ShouldContain($"pic.png{Reset}{Bold}\e[34m for more");
     }
 
     [Fact]
