@@ -102,6 +102,132 @@ public sealed class MarkdownRendererTests
         result.ShouldBe($"{oscOpen}{Underline}{Cyan}click{Reset}{oscClose}{Dim} (http://example.com){Reset}");
     }
 
+    // ── Bare addresses (DIR.Lib 12.2 MdLink.IsAutolink) ───────────────
+    // A bare http://, https:// or www. address is a link whose label is the address, so it reads once.
+
+    [Fact]
+    public void FormatInline_BareAddress_IsALinkShownOnce()
+    {
+        var result = MarkdownRenderer.FormatInline("https://example.com", ColorMode.Sgr16);
+
+        result.ShouldBe($"\e]8;;https://example.com\a{Underline}\e[36mhttps://example.com{Reset}\e]8;;\a");
+    }
+
+    [Fact]
+    public void FormatInline_WwwAddress_ShowsAsWrittenWithAnHttpTarget()
+    {
+        var result = MarkdownRenderer.FormatInline("www.example.org", ColorMode.Sgr16);
+
+        result.ShouldBe($"\e]8;;http://www.example.org\a{Underline}\e[36mwww.example.org{Reset}\e]8;;\a");
+    }
+
+    [Fact]
+    public void FormatInline_BareAddress_LinkResolverChangesTheTargetOnly()
+    {
+        var lines = MarkdownRenderer.RenderLines("https://example.com", 80, ColorMode.Sgr16, linkResolver: u => u + "/r");
+
+        lines.Count.ShouldBe(1);
+        lines[0].ShouldBe($"\e]8;;https://example.com/r\a{Underline}\e[36mhttps://example.com{Reset}\e]8;;\a");
+    }
+
+    [Fact]
+    public void FormatInline_BareAddress_UnderNoColorIsTheAddressOnceWithNoEscape()
+    {
+        var result = MarkdownRenderer.FormatInline("see https://example.com now", ColorMode.None);
+
+        result.ShouldBe("see https://example.com now");
+    }
+
+    [Fact]
+    public void FormatInline_LabelledLink_StillShowsItsAddress()
+    {
+        var result = MarkdownRenderer.FormatInline("[click](https://example.com)", ColorMode.None);
+
+        result.ShouldBe("click (https://example.com)");
+    }
+
+    [Fact]
+    public void RenderLines_BareAddressBrokenAtTheWidth_BreaksLikeTextAndKeepsTheWholeTarget()
+    {
+        var md = $"see {LongUrl} now";
+        string[] expected = ["see", "https://example.com/", "docs/markdown-", "tables.md now"];
+
+        foreach (var mode in new[] { ColorMode.Sgr16, ColorMode.None })
+        {
+            var lines = MarkdownRenderer.RenderLines(md, 20, breakLongWords: true, mode);
+
+            lines.Select(StripEscapes).ToArray().ShouldBe(expected);
+            if (mode == ColorMode.Sgr16)
+            {
+                // Each piece of the address opens OSC 8 with the whole address and closes it on its line.
+                foreach (var i in new[] { 1, 2, 3 })
+                {
+                    lines[i].ShouldContain($"\e]8;;{LongUrl}\a");
+                    lines[i].ShouldContain("\e]8;;\a");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void RenderLines_BareAddress_WithoutBreakLongWordsStaysWholeOnOneLine()
+    {
+        var lines = MarkdownRenderer.RenderLines($"see {LongUrl} now", 20, ColorMode.None);
+
+        lines.ShouldBe(["see", LongUrl, "now"]);
+    }
+
+    [Fact]
+    public void RenderLines_TableCellWithABareAddress_SizesItsColumnByTheAddressOnce()
+    {
+        var md = "| A |\n| --- |\n| https://example.com/more |";
+
+        var lines = MarkdownRenderer.RenderLines(md, 80, ColorMode.Sgr16);
+
+        StripEscapes(lines[0]).ShouldBe("┌" + new string('─', "https://example.com/more".Length + 2) + "┐");
+        lines.ShouldAllBe(l => MarkdownRenderer.VisibleLength(l) == MarkdownRenderer.VisibleLength(lines[0]));
+    }
+
+    [Fact]
+    public void RenderLines_TableCellWithABareAddress_NarrowerThanTheAddressHoldsTheWidth()
+    {
+        var md = "| A |\n| --- |\n| https://example.com/more/than/fits |";
+
+        var lines = MarkdownRenderer.RenderLines(md, 16, ColorMode.Sgr16);
+
+        lines.ShouldAllBe(l => MarkdownRenderer.VisibleLength(l) == 16);
+    }
+
+    [Fact]
+    public void RenderLines_TextAfterAnAddressInAHeading_KeepsTheHeadingStyle()
+    {
+        var lines = MarkdownRenderer.RenderLines("# See https://x.com for more", 80, ColorMode.Sgr16);
+
+        lines[0].ShouldContain($"\e]8;;\a{Bold}\e[34m for more");
+    }
+
+    [Fact]
+    public void RenderLines_TextAfterAnAddressInATableHeader_StaysBold()
+    {
+        var lines = MarkdownRenderer.RenderLines("| See https://x.com head |\n| --- |\n| a |", 80, ColorMode.Sgr16);
+
+        lines[1].ShouldContain($"\e]8;;\a{Bold} head");
+    }
+
+    [Fact]
+    public void FormatInline_TextAfterAnAddressInAColourSpan_StaysInTheSpansColour()
+    {
+        var result = MarkdownRenderer.FormatInline("[see https://x.com for more]{red}", ColorMode.Sgr16);
+
+        result.ShouldContain("\e]8;;\a\e[31m for more");
+    }
+
+    [Fact]
+    public void FormatInline_EmptyPen_LeavesOtherInlinesByteForByte()
+    {
+        MarkdownRenderer.FormatInline("a `code` b", ColorMode.Sgr16).ShouldBe($"a {Reset}\e[93mcode{Reset} b");
+    }
+
     // ── Link resolution ───────────────────────────────────────────────
     // A bare relative href (`docs/foo.md`) isn't a valid absolute URI, so
     // terminals reject it as an OSC 8 target ("invalid link" in Windows

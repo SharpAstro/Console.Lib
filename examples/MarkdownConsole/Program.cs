@@ -339,6 +339,7 @@ internal static class Program
         ["links"] =
             "## Hyperlinks (OSC 8)\n\n" +
             "Plain link: [Google Australia](https://www.google.com.au).\n\n" +
+            "A bare address is a link that shows once: https://www.google.com.au and www.anthropic.com.\n\n" +
             "Link with formatted text: [**bold** with `code`](https://github.com/anthropics/claude-code).\n\n" +
             "Multiple links in one paragraph: [Anthropic](https://www.anthropic.com), " +
             "[Markdig](https://github.com/xoofx/markdig), and " +

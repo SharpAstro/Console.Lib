@@ -9,15 +9,17 @@
 
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.0.0" />
-    <!-- 11.24 is a FLOOR, not a follow: the renderer prepares display math through
-         MarkdownMacros.TryPrepareMathBoxSource, which does not exist before it (as 11.23 was the floor
-         for MdMathInline.IsDisplay, and 8.3 for IconKind.Plus and Minus). Anything older fails to
-         compile here rather than merely missing a feature, so this pin can never move ahead of a
-         PUBLISHED DIR.Lib, and bumping it is the second half of a release, never the first. -->
-    <PackageVersion Include="SharpAstro.DIR" Version="12.0.14821" />
+    <!-- 12.2 is a FLOOR, not a follow: the renderer reads MdLink.IsAutolink (a bare address is a link
+         whose label is the address), which does not exist before it. Before that, 11.24 was the floor
+         for MarkdownMacros.TryPrepareMathBoxSource, which the renderer prepares display math through
+         (as 11.23 was the floor for MdMathInline.IsDisplay, and 8.3 for IconKind.Plus and Minus).
+         Anything older fails to compile here rather than merely missing a feature, so this pin can
+         never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
+         never the first. -->
+    <PackageVersion Include="SharpAstro.DIR" Version="12.2.15031" />
     <!-- The Debug twin (first published at 11.40), pinned in lockstep with DIR.Lib so Console.Lib and
          Console.Lib.Debug resolve the same DIR.Lib. -->
-    <PackageVersion Include="SharpAstro.DIR.Debug" Version="12.0.14821" />
+    <PackageVersion Include="SharpAstro.DIR.Debug" Version="12.2.15031" />
     <!-- Console.Lib.Inspector's own two: the MCP sidecar references nothing from the library, but
          its pins belong here anyway so a sweep of this file sees the whole repo. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.8" />

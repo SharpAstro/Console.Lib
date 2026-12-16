@@ -128,7 +128,10 @@ public static partial class MarkdownRenderer
             _ => Resolve(theme.Heading3, colorMode),
         };
         var sb = new StringBuilder();
-        RenderMdInlines(h.Content, sb, bold: false, italic: false, colorMode, theme, linkResolver);
+        // The heading's own pen (bold + colour) is restated after every reset an inline writes, so the
+        // text after a link, code or math keeps the heading style.
+        RenderMdInlines(h.Content, sb, bold: false, italic: false, colorMode, theme, linkResolver,
+            pen: $"{BoldAttr(colorMode)}{color}");
         var text = $"{BoldAttr(colorMode)}{color}{sb}{Rst(colorMode)}";
         result.AddRange(WordWrap(text, width, breakLongWords: breakLongWords));
     }
@@ -359,7 +362,7 @@ public static partial class MarkdownRenderer
         var headers = new string[t.Headers.Count];
         for (var c = 0; c < headers.Length; c++)
         {
-            headers[c] = $"{bold}{FormatInlinesToString(t.Headers[c], colorMode, theme, linkResolver)}{rst}";
+            headers[c] = $"{bold}{FormatInlinesToString(t.Headers[c], colorMode, theme, linkResolver, pen: bold)}{rst}";
         }
 
         var rows = new List<IReadOnlyList<string>>(t.Rows.Count);
@@ -389,10 +392,10 @@ public static partial class MarkdownRenderer
     }
 
     private static string FormatInlinesToString(IReadOnlyList<MdInline> inlines, ColorMode colorMode,
-        MarkdownTheme theme, Func<string, string>? linkResolver = null)
+        MarkdownTheme theme, Func<string, string>? linkResolver = null, string pen = "")
     {
         var sb = new StringBuilder();
-        RenderMdInlines(inlines, sb, bold: false, italic: false, colorMode, theme, linkResolver);
+        RenderMdInlines(inlines, sb, bold: false, italic: false, colorMode, theme, linkResolver, pen);
         return sb.ToString();
     }
 
@@ -400,8 +403,11 @@ public static partial class MarkdownRenderer
 
     private static void RenderMdInlines(IReadOnlyList<MdInline> inlines, StringBuilder sb,
         bool bold, bool italic, ColorMode colorMode, MarkdownTheme theme,
-        Func<string, string>? linkResolver = null)
+        Func<string, string>? linkResolver = null, string pen = "")
     {
+        // `pen` is the SGR the span being rendered is drawn in (empty by default). Every full reset
+        // written below is followed by it, so what comes after a link, code or math keeps the style of
+        // what came before; emphasis' bold/italic go after it.
         var rst = Rst(colorMode);
         var boldAttr = BoldAttr(colorMode);
         var italicAttr = ItalicAttr(colorMode);
@@ -426,7 +432,7 @@ public static partial class MarkdownRenderer
                         var newItalic = italic || em.Level == 1 || em.Level >= 3;
                         if (newBold && !bold) sb.Append(boldAttr);
                         if (newItalic && !italic) sb.Append(italicAttr);
-                        RenderMdInlines(em.Content, sb, newBold, newItalic, colorMode, theme, linkResolver);
+                        RenderMdInlines(em.Content, sb, newBold, newItalic, colorMode, theme, linkResolver, pen);
                         if (newBold && !bold) sb.Append(NoBoldAttr(colorMode));
                         if (newItalic && !italic) sb.Append(NoItalicAttr(colorMode));
                         break;
@@ -460,8 +466,11 @@ public static partial class MarkdownRenderer
                         RenderMdInlines(link.Text, sb, bold: false, italic: false, colorMode, theme, linkResolver);
                         sb.Append(rst);
                         sb.Append(hClose);
-                        if (!string.IsNullOrEmpty(link.Url))
+                        // A bare address (http://, https://, www.) is a link whose label IS the address,
+                        // so a " (url)" after it would read the address twice. [text](url) keeps it.
+                        if (!link.IsAutolink && !string.IsNullOrEmpty(link.Url))
                             sb.Append($"{dimColor} ({link.Url}){rst}");
+                        sb.Append(pen);
                         if (bold) sb.Append(boldAttr);
                         if (italic) sb.Append(italicAttr);
                         break;
@@ -473,11 +482,12 @@ public static partial class MarkdownRenderer
                         // render the alt text. An empty alt shows the source
                         // filename, dimmed, so the image isn't silently blank.
                         var altSb = new StringBuilder();
-                        RenderMdInlines(image.Alt, altSb, bold, italic, colorMode, theme, linkResolver);
+                        RenderMdInlines(image.Alt, altSb, bold, italic, colorMode, theme, linkResolver, pen);
                         if (VisibleLength(altSb.ToString()) == 0)
                         {
                             var dimColor = Resolve(theme.Dim, colorMode);
                             sb.Append(rst).Append(dimColor).Append(ImageName(image.Url)).Append(rst);
+                            sb.Append(pen);
                             if (bold) sb.Append(boldAttr);
                             if (italic) sb.Append(italicAttr);
                         }
@@ -494,8 +504,10 @@ public static partial class MarkdownRenderer
                         {
                             var fg = Resolve(rgba, colorMode);
                             sb.Append(rst).Append(fg);
-                            RenderMdInlines(color.Text, sb, bold: false, italic: false, colorMode, theme, linkResolver);
+                            // Its own colour is the pen of its content, so text after a link in it stays red.
+                            RenderMdInlines(color.Text, sb, bold: false, italic: false, colorMode, theme, linkResolver, pen: fg);
                             sb.Append(rst);
+                            sb.Append(pen);
                             if (bold) sb.Append(boldAttr);
                             if (italic) sb.Append(italicAttr);
                         }
@@ -503,7 +515,7 @@ public static partial class MarkdownRenderer
                         {
                             // Unknown colour name — fall through to literal `[text]{name}`.
                             sb.Append('[');
-                            RenderMdInlines(color.Text, sb, bold, italic, colorMode, theme, linkResolver);
+                            RenderMdInlines(color.Text, sb, bold, italic, colorMode, theme, linkResolver, pen);
                             sb.Append(']').Append('{').Append(color.Color).Append('}');
                         }
                         break;
@@ -517,6 +529,7 @@ public static partial class MarkdownRenderer
                     {
                         var codeColor = Resolve(theme.Code, colorMode);
                         sb.Append(rst).Append(codeColor).Append(code.Content).Append(rst);
+                        sb.Append(pen);
                         if (bold) sb.Append(boldAttr);
                         if (italic) sb.Append(italicAttr);
                         break;
@@ -526,6 +539,7 @@ public static partial class MarkdownRenderer
                     {
                         var mathColor = Resolve(theme.Math, colorMode);
                         sb.Append(rst).Append(mathColor).Append(math.Unicode).Append(rst);
+                        sb.Append(pen);
                         if (bold) sb.Append(boldAttr);
                         if (italic) sb.Append(italicAttr);
                         break;

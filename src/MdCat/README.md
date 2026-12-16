@@ -3,7 +3,7 @@
 A tiny `cat` for Markdown. Reads a Markdown file (or stdin) and renders it to
 styled terminal output using [`Console.Lib`](../Console.Lib)'s `MarkdownRenderer`
 — headings, bold/italic, inline code, lists, blockquotes, fenced code blocks,
-OSC 8 hyperlinks, and LaTeX math.
+OSC 8 hyperlinks (bare `http://`, `https://` and `www.` addresses are links too), and LaTeX math.
 
 ## Usage
 

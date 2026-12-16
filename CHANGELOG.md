@@ -9,6 +9,17 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.3
+
+Closes #144. Pins DIR.Lib 12.2 (a floor: the renderer reads `MdLink.IsAutolink`).
+
+A bare `http://`, `https://` or `www.` address in Markdown is a link in the terminal (OSC 8, underlined, link-coloured) and
+reads once, where it used to read as `https://example.com (https://example.com)`. A `[label](url)` link keeps its dim `(url)`.
+Line breaks and table column widths are what they were for the address as text.
+
+The text after a link, inline code, inline math or an image name in a heading, a table header or a `[text]{color}` span keeps the
+style it had before: `RenderMdInlines` restates the span's pen after the full reset those write. It had been drawn plain.
+
 ## 6.2
 
 **New tool: `SharpAstro.Imgcat`** (`src/ImgCat`, command `imgcat`), the sibling of mdcat for images. It prints images, shows
