@@ -164,6 +164,24 @@ public class MenuTests
         Enumerable.Range(0, 24).Any(r => RowText(t.Buffer, r).Contains("Beta")).ShouldBeTrue();
     }
 
+    /// <summary>Both forms of the menu mark the selected row with U+25BA, which every terminal font has (#103).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSelectedRowsMarkerIsTheTriangleEveryTerminalFontHas(bool panel)
+    {
+        var t = PanelTerminal(Key(ConsoleKey.DownArrow), Key(ConsoleKey.Enter));
+        MenuBase<int> menu = panel ? new PanelMenu(t, TestItems) : new TestMenu(t, new FakeClock(), "Title", "Pick one:", TestItems);
+
+        await menu.ShowAsync(Deadline());
+
+        var rows = Enumerable.Range(0, 24).Select(r => RowText(t.Buffer, r)).ToArray();
+        var marked = rows.Single(r => r.Contains('\u25BA'));
+        marked.ShouldContain("Beta");
+        marked.IndexOf('\u25BA').ShouldBeLessThan(marked.IndexOf("Beta", StringComparison.Ordinal));
+        rows.ShouldAllBe(r => !r.Contains('\u25B6'));
+    }
+
     [Fact]
     public async Task Panel_Digit_ReturnsIndex()
     {

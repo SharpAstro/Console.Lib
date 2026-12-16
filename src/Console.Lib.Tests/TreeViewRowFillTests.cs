@@ -96,6 +96,19 @@ public sealed class TreeViewRowFillTests
         return root;
     }
 
+    /// <summary>The fold marks are characters every terminal font has: U+25BA folded, U+25BC open (#103).</summary>
+    [Fact]
+    public void AFoldedAndAnOpenNodeDrawTheMarksEveryTerminalFontHas()
+    {
+        var folded = new Node("folded");
+        folded.Kids.Add(new Node("inside"));
+        var (b, _) = Paint(Parent(folded), 24, 4);
+        var screen = Screen(b);
+
+        RowText(b, 0)[0].ShouldBe('\u25BC', screen);
+        RowText(b, 1)[2].ShouldBe('\u25BA', screen);
+    }
+
     [Theory]
     [InlineData(24)]
     [InlineData(80)]

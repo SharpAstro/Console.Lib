@@ -345,7 +345,7 @@ public abstract class MenuBase<T>(IVirtualTerminal terminal, TimeProvider timePr
 
         for (var i = 0; i < items.Length; i++)
         {
-            var indicator = i == selected ? " \u25B6 " : "   ";
+            var indicator = i == selected ? $" {CellLayout.RightTriangle} " : "   ";
             var label = $"{indicator}{items[i]}";
             var row = menuStartRow + i;
 

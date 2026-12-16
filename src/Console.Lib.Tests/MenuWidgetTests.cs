@@ -378,8 +378,10 @@ public class MenuWidgetTests
         AssertCentred(b, l, r, "Select game mode:");
         foreach (var it in items) AssertCentred(b, l, r, it);
         var (s, _, row) = TextAt(b, "Player vs Player");
-        RowText(b, row).IndexOf('▶').ShouldBeLessThan(s);
-        RowText(b, row).IndexOf('▶').ShouldBeGreaterThan(l);
+        // The marker is U+25BA, which every terminal font has, and not DIR.Lib's own U+25B6 (#103).
+        RowText(b, row).IndexOf('\u25BA').ShouldBeLessThan(s);
+        RowText(b, row).IndexOf('\u25BA').ShouldBeGreaterThan(l);
+        RowText(b, row).ShouldNotContain("\u25B6");
     }
 
     [Theory]
