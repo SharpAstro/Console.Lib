@@ -170,7 +170,7 @@ internal sealed class Viewer
     {
         if (input.Mouse is { } mouse)
         {
-            HandleMouse(mouse);
+            HandleMouse(mouse, input.Modifiers);
             return;
         }
 
@@ -212,8 +212,15 @@ internal sealed class Viewer
     private void Move(int x, int y) => Change((view, area)
         => view.Move(x * area.PixelWidth / 10.0, y * area.PixelHeight / 10.0, area.PixelWidth, area.PixelHeight));
 
-    private void HandleMouse(MouseEvent mouse)
+    private void HandleMouse(MouseEvent mouse, ConsoleModifiers modifiers)
     {
+        // Alt as well as Shift: Windows Terminal keeps the mouse to itself while Shift is down.
+        if (mouse.Button is 64 or 65 && (modifiers & (ConsoleModifiers.Shift | ConsoleModifiers.Alt)) != 0)
+        {
+            Show(_index + (mouse.Button == 64 ? -1 : 1));
+            return;
+        }
+
         if (mouse.Button is 64 or 65)
         {
             Change((view, area) =>

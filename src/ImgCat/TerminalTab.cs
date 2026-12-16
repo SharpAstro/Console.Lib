@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Microsoft.Win32.SafeHandles;
 
 namespace ImgCat;
 
@@ -19,13 +20,26 @@ namespace ImgCat;
 internal static class TerminalTab
 {
     private const string TerminalClass = "CASCADIA_HOSTING_WINDOW_CLASS", PaneClass = "PseudoConsoleWindow";
-    private const uint RootOwner = 3;
+    private const uint RootOwner = 3, GenericReadWrite = 0xC0000000;
 
     public static bool IsInFront()
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10)) return false;
-        return FrontWindow() is var front and not 0 && OwnConsole() is { } own
+        return FrontWindow() is var front and not 0 && InOwnConsole(Pane) is { } own
             && (own.Window == front || own.Window == 0) && SameTitle(TextOf(front), own.Title);
+    }
+
+    /// <summary>Rings the pane's bell, whoever draws in it: a BEL of its own changes nothing on the screen.</summary>
+    public static bool Ring()
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10)) return false;
+        return InOwnConsole(static () =>
+        {
+            using var output = new SafeFileHandle(CreateFileW("CONOUT$", GenericReadWrite, 3, 0, 3, 0, 0), ownsHandle: true);
+            if (output.IsInvalid) return (bool?)false;
+            RandomAccess.Write(output, "\a"u8, 0);
+            return true;
+        }) == true;
     }
 
     /// <summary>One title, but for a mark in front of it: a program turns a spinner there, and a tab may show it or not.</summary>
@@ -57,13 +71,13 @@ internal static class TerminalTab
     }
 
     /// <summary>
-    /// The terminal pane's console: this process's own or the nearest one up its parents, since a command is often started with a
-    /// hidden console of its own. <c>Window</c> is the terminal window that owns it, 0 when it has none.
+    /// Runs <paramref name="work"/> attached to the terminal pane's console: this process's own or the nearest one up its
+    /// parents, since a command is often started with a hidden console of its own. Null when there is none.
     /// </summary>
     [SupportedOSPlatform("windows")]
-    private static (nint Window, string Title)? OwnConsole()
+    private static T? InOwnConsole<T>(Func<T?> work) where T : struct
     {
-        if (Attached() is { } here) return here;
+        if (IsPane()) return work();
 
         var process = Process.GetCurrentProcess();
         try
@@ -73,7 +87,7 @@ internal static class TerminalTab
                 process.Dispose();
                 process = parent;
                 FreeConsole();
-                if (AttachConsole((uint)parent.Id) && Attached() is { } found) return found;
+                if (AttachConsole((uint)parent.Id) && IsPane()) return work();
             }
 
             return null;
@@ -88,12 +102,13 @@ internal static class TerminalTab
     }
 
     [SupportedOSPlatform("windows")]
-    private static (nint Window, string Title)? Attached()
-    {
-        var console = GetConsoleWindow();
-        if (console == 0 || ClassOf(console) != PaneClass) return null;
+    private static bool IsPane() => GetConsoleWindow() is var console and not 0 && ClassOf(console) == PaneClass;
 
-        var owner = GetAncestor(console, RootOwner);
+    /// <summary>The title of the attached console, and the terminal window that owns it: 0 when it has none.</summary>
+    [SupportedOSPlatform("windows")]
+    private static (nint Window, string Title)? Pane()
+    {
+        var owner = GetAncestor(GetConsoleWindow(), RootOwner);
         var title = new char[512];
         var length = GetConsoleTitleW(title, title.Length);
         return (ClassOf(owner) == TerminalClass ? owner : 0, new string(title, 0, Math.Min(length, title.Length)));
@@ -162,6 +177,9 @@ internal static class TerminalTab
 
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern bool FreeConsole();
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern nint CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 
     [DllImport("ntdll.dll", ExactSpelling = true)]
     private static extern int NtQueryInformationProcess(nint process, int kind, [Out] nint[] information, int length, out int returned);
