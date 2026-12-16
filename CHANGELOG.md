@@ -9,6 +9,17 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.5
+
+**The wireframe checks know a scroll viewport.** `EmptyRows` no longer reports a scrolled area that is taller than the lines it holds
+now, nor a filled container with such an area inside: the room is for what it scrolls (#78). `EmptyRows` and `SolidStrip` no longer
+judge a card that a scroll viewport cuts: the rest of what it holds is in the rows that are not shown (#108). An empty bar or a
+half-empty card inside the viewport is still a finding. New on `CellFact`: `Scrolls` and `RowsCut`.
+
+**A build from source takes `SharpAstro.AppShell` from its sibling clone** when that is there (`UseLocalAppShell`), as it takes DIR.Lib
+and the codecs. It was always the package, so tianwen built against the siblings ended with two builds of AppShell and failed (#143).
+The published package is as before.
+
 ## 6.4
 
 **New: `SixelStrips.Encode`**, a picture as sixel in close to true colour. It returns one sixel image for each row of terminal

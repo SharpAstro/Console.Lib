@@ -16,9 +16,9 @@ public enum CellWireframeRules
     CutWithRoom = 4,
     /// <summary>The surface wrote cells but the frame holds no text, fill or region.</summary>
     NothingRecorded = 8,
-    /// <summary>A filled container whose content all sits on one row while it is arranged taller than that row plus its own vertical padding. Whether the extra height came from a stretch or a fixed size, it is a finding. <see cref="CellWireframeFinding.Where"/> is the clipped rect, the part a person sees.</summary>
+    /// <summary>A filled container whose content all sits on one row while it is arranged taller than that row plus its own vertical padding. Whether the extra height came from a stretch or a fixed size, it is a finding. Not a scroll viewport, nor a container that holds one, nor a container a viewport cuts. <see cref="CellWireframeFinding.Where"/> is the clipped rect, the part a person sees.</summary>
     EmptyRows = 16,
-    /// <summary>A filled node one row tall, spanning its container's full clipped width, with no text or painted content inside, painted with whole cells. A rule drawn as a grey bar; a rule should be a thin line (upper half blocks). <see cref="CellWireframeFinding.Where"/> is the clipped rect.</summary>
+    /// <summary>A filled node one row tall, spanning its container's full clipped width, with no text or painted content inside, painted with whole cells. A rule drawn as a grey bar; a rule should be a thin line (upper half blocks). Not a taller node a scroll viewport cut down to one row. <see cref="CellWireframeFinding.Where"/> is the clipped rect.</summary>
     SolidStrip = 32,
     All = DoubledRow | VanishedFill | CutWithRoom | NothingRecorded | EmptyRows | SolidStrip,
 }
@@ -63,6 +63,12 @@ public readonly record struct CellFact(
 
     /// <summary>The number of columns the arrangement reserved for a declared Right border (1 on a pixel-authored tree, the rounded width on a cell-authored one), else 0; recorded whatever the clip shows. Those columns are border, so they are not room for content either (pilot #1215). An init property for the same reason as <see cref="PaddingRows"/>.</summary>
     public int BorderColumns { get; init; }
+
+    /// <summary>The node is a scroll viewport (<c>WithScroll</c>): a window whose room is for content that may come or be scrolled to, so its empty rows are not a finding. An init property for the same reason as <see cref="PaddingRows"/>.</summary>
+    public bool Scrolls { get; init; }
+
+    /// <summary>A scroll viewport cut rows off the node. What it holds in them was not painted and has no fact, so a rule about what a node holds cannot judge it.</summary>
+    public bool RowsCut => Clipped.Height < Bounds.Height;
 }
 
 /// <summary>A DIR.Lib <see cref="WireframeFrame"/> plus the cell facts the cell rules need.</summary>

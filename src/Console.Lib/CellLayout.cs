@@ -313,7 +313,8 @@ public static class CellLayout
                 // It rests on IsPixelAuthored, a per-arrangement guess like PaddingRows above: a pixel tree with no Fixed extent
                 // arranged under its design units reads as cell-authored and records the raw padding, which puts the room end
                 // left of the label. That is a missed finding, never a false one, and is accepted.
-                paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding));
+                paddingColumns: pixel ? Math.Min(1, (int)MathF.Round(node.Padding / 8f)) : (int)MathF.Round(node.Padding),
+                scrolls: node.Scroll is not null);
 
             if (node.BorderStyle is { Sides: not Layout.BorderSides.None, Width: > 0f, Color.Alpha: > 0 } border
                 && !arrangedNode.BorderDropped
