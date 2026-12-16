@@ -30,7 +30,8 @@ internal static class CellRules
                     $"one-line text is arranged {f.Clipped.Height} rows tall; rows other than {f.Row} are empty inside its fill", box));
             }
 
-            if (rules.HasFlag(CellWireframeRules.EmptyRows) && !f.IsText && f.OwnFill && f.FillPainted
+            // A scroll viewport's room is for what it scrolls (#78), and a container a viewport cuts may hold the rest of its content in the rows that are not there (#108).
+            if (rules.HasFlag(CellWireframeRules.EmptyRows) && !f.IsText && f.OwnFill && f.FillPainted && !f.Scrolls && !f.RowsCut
                 && SingleContentRow(facts, i) is { } contentRow
                 && f.Clipped.Height > 1 + f.PaddingRows + f.BorderRows)
             {
@@ -46,7 +47,8 @@ internal static class CellRules
             // A host-drawn Fill leaf is exempt too, on purpose: the recorder cannot tell whether drawFill wrote anything, and HoldsContent
             // already treats a Fill descendant as content, so a bar drawn that way is not reported here.
             if (rules.HasFlag(CellWireframeRules.SolidStrip) && !f.IsText && !f.PaintsContent && f.OwnFill && f.FillPainted && !f.ThinFill
-                && f.Clipped.Height == 1 && f.Clipped.Width > 0 && f.Clipped.Width == ContainerWidth(facts, i, wf)
+                // One row as arranged: a card of several rows a scroll viewport cuts down to its edge is not a bar (#108).
+                && f.Clipped.Height == 1 && !f.RowsCut && f.Clipped.Width > 0 && f.Clipped.Width == ContainerWidth(facts, i, wf)
                 && !HoldsContent(facts, i))
             {
                 found.Add(new CellWireframeFinding(CellWireframeRules.SolidStrip,
@@ -72,7 +74,7 @@ internal static class CellRules
         return found.ToImmutable();
     }
 
-    /// <summary>The one row every descendant of fact <paramref name="index"/> occupies, or null when it has none or they span several rows.</summary>
+    /// <summary>The one row every descendant of fact <paramref name="index"/> occupies, or null when it has none, they span several rows, or one is a scroll viewport of several rows.</summary>
     private static int? SingleContentRow(ImmutableArray<CellFact> facts, int index)
     {
         var depth = facts[index].Depth;
@@ -80,6 +82,12 @@ internal static class CellRules
         for (var j = index + 1; j < facts.Length && facts[j].Depth > depth; j++)
         {
             var d = facts[j];
+            if (d.Scrolls && d.Clipped.Height > 1)
+            {
+                // The rows are the viewport's to fill, however few lines it holds now.
+                return null;
+            }
+
             int top, bottom;
             if (d.IsText)
             {

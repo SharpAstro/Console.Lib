@@ -394,6 +394,57 @@ public class CellWireframeTests
         CellRules(result).ShouldNotContain(CellWireframeRules.SolidStrip, CellWireframe.Describe(result));
     }
 
+    private static Layout.Node TextRow(string text) => Layout.Builder.Text(text, 1f).RowH(1).WStar();
+
+    private static CellWireframeResult CheckTree(Layout.Node tree, int width = Width, int height = Height)
+    {
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(width, height);
+        var viewport = new CellBufferViewport(buffer, width, height);
+        return CellWireframe.CheckCells(CellWireframe.RecordCells(viewport, Layout.Engine.Arrange(tree, new Rect<int>(0, 0, width, height), CellMeasureContext.CellAuthored)));
+    }
+
+    /// <param name="ownFill">The scrolled node carries the fill itself, or the card around it does.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AScrollViewportTallerThanItsOneLineIsNotEmptyRows(bool ownFill)
+    {
+        // Console.Lib #78: a log box with one line in it. Its room is for the lines to come.
+        var log = Layout.Builder.VStack(TextRow("reading...")).WithScroll(new ListScrollController { Mode = ScrollBarMode.None }).WStar().HStar();
+        var result = CheckTree(Layout.Builder.VStack(ownFill ? log with { Background = Paint } : Layout.Builder.VStack(log).WStar().HStar() with { Background = Paint }));
+
+        CellRules(result).ShouldNotContain(CellWireframeRules.EmptyRows, CellWireframe.Describe(result));
+    }
+
+    /// <param name="shown">How many rows of the seven-row card the scrolled column shows: its top inset alone, or down to its gap.</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void ACardCutByItsScrollViewportIsNeitherASolidStripNorEmptyRows(int shown)
+    {
+        // Console.Lib #108: the card holds two lines; the cut hides one or both, and a hidden line is not recorded.
+        var card = Layout.Builder.VStack(TextRow("a title"), Layout.Builder.VStack().RowH(3).WStar(), TextRow("a last line")) with
+        {
+            Background = Paint, PaddingY = 1f, Width = Layout.Sizing.Star(),
+        };
+        var cards = Layout.Builder.VStack(card).WithScroll(new ListScrollController { Mode = ScrollBarMode.None }).WStar().H(Layout.Sizing.Fixed(shown));
+        var result = CheckTree(Layout.Builder.VStack(cards), height: 12);
+
+        CellRules(result).ShouldBeEmpty(CellWireframe.Describe(result));
+    }
+
+    [Fact]
+    public void AnEmptyBarInsideAScrollViewportIsStillASolidStripAndAHalfEmptyCardStillEmptyRows()
+    {
+        // Negative control: scrolling excuses the viewport and what it cuts, not everything inside it.
+        var bar = Layout.Builder.VStack().RowH(1).WStar() with { Background = Paint };
+        var card = Layout.Builder.VStack(TextRow("one line")).WStar().H(Layout.Sizing.Fixed(4)) with { Background = Paint };
+        var result = CheckTree(Layout.Builder.VStack(Layout.Builder.VStack(bar, card).WithScroll(new ListScrollController { Mode = ScrollBarMode.None }).WStar().HStar()), height: 12);
+
+        CellRules(result).ShouldBe([CellWireframeRules.SolidStrip, CellWireframeRules.EmptyRows], ignoreOrder: true, CellWireframe.Describe(result));
+    }
+
     [Fact]
     public void LabelCutWithFreeCellsToItsRightInItsContainerIsCutWithRoom()
     {

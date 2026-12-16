@@ -102,10 +102,19 @@
 
   <!--
     SharpAstro.AppShell, for the desktop's light/dark mode: a Windows Terminal profile's scheme can be a light/dark pair
-    that follows Windows (TerminalPalette.FromEnvironment). Always the package: the Debug twin takes it too, and no
-    AppShell change is ever needed in step with this library.
+    that follows Windows (TerminalPalette.FromEnvironment). A ProjectReference when the sibling working copy exists, as
+    SdlVulkan.Renderer takes it, and the package otherwise. It was always the package, and a consumer that takes the
+    siblings as projects (tianwen) then reached two builds of AppShell, and its programs' outputs differed (#143). The
+    Debug twin always takes the package, as it does DIR.Lib's.
   -->
-  <ItemGroup>
+  <PropertyGroup>
+    <UseLocalAppShell Condition="'$(DebugTwin)' == 'true'">false</UseLocalAppShell>
+    <UseLocalAppShell Condition="'$(UseLocalAppShell)' == '' AND Exists('..\..\..\AppShell\src\SharpAstro.AppShell\SharpAstro.AppShell.csproj')">true</UseLocalAppShell>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLocalAppShell)' == 'true'">
+    <ProjectReference Include="..\..\..\AppShell\src\SharpAstro.AppShell\SharpAstro.AppShell.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLocalAppShell)' != 'true'">
     <PackageReference Include="SharpAstro.AppShell" />
   </ItemGroup>
 
