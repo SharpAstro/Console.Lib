@@ -16,7 +16,7 @@ public enum CellWireframeRules
     CutWithRoom = 4,
     /// <summary>The surface wrote cells but the frame holds no text, fill or region.</summary>
     NothingRecorded = 8,
-    /// <summary>A filled container whose content all sits on one row while it is arranged taller than that row plus its own vertical padding. Whether the extra height came from a stretch or a fixed size, it is a finding. Not a scroll viewport, nor a container that holds one, nor a container a viewport cuts. <see cref="CellWireframeFinding.Where"/> is the clipped rect, the part a person sees.</summary>
+    /// <summary>A filled container whose content all sits on one row while it is arranged taller than that row plus its own vertical padding. Whether the extra height came from a stretch or a fixed size, it is a finding. Not a scroll viewport, nor a container that holds a viewport of several rows, nor a container a viewport cuts. <see cref="CellWireframeFinding.Where"/> is the clipped rect, the part a person sees.</summary>
     EmptyRows = 16,
     /// <summary>A filled node one row tall, spanning its container's full clipped width, with no text or painted content inside, painted with whole cells. A rule drawn as a grey bar; a rule should be a thin line (upper half blocks). Not a taller node a scroll viewport cut down to one row. <see cref="CellWireframeFinding.Where"/> is the clipped rect.</summary>
     SolidStrip = 32,
