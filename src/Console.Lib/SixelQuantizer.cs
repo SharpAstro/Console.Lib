@@ -15,6 +15,13 @@ namespace Console.Lib;
 /// that already has at most 255 colours is left as it is.
 /// </para>
 /// <para>
+/// <b>Strips.</b> The 255 are a limit of one sixel image, not of the screen: a terminal turns an image into pixels as it
+/// arrives, so images under one another each have 255 of their own. Cut into strips of one row of cells, a picture has that
+/// many for every 20 pixel rows, which is close to true colour (checked in Windows Terminal 1.25, 2026-12-16; a palette
+/// redefined WITHIN one image there recolours all of it). Each strip gets its palette here and the spread runs on from one to
+/// the next, so the cut does not show. The caller encodes the strips as images of their own.
+/// </para>
+/// <para>
 /// A sixel palette states a channel as a whole percentage, so there are 101 levels, not 256. The palette is chosen on those
 /// levels, and the error spread is measured against what the terminal will show, so that loss is dithered as well.
 /// </para>
@@ -44,16 +51,25 @@ internal static class SixelQuantizer
         public int Axis;                      // the channel with the most of it
     }
 
-    /// <summary>Rewrites opaque RGBA <paramref name="pixels"/> in place, to at most <see cref="MaxColors"/> colours.</summary>
-    public static void Reduce(byte[] pixels, int width, int height)
+    /// <summary>Rewrites opaque RGBA <paramref name="pixels"/> in place, to at most <see cref="MaxColors"/> colours in every strip
+    /// of <paramref name="stripHeight"/> rows, counted from the top.</summary>
+    public static void Reduce(byte[] pixels, int width, int height, int stripHeight)
     {
-        if (FewColors(pixels)) return;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stripHeight);
+        var palettes = new (byte Red, byte Green, byte Blue)[]?[(height + stripHeight - 1) / stripHeight];
+        // The histogram is 10 MB and a strip touches little of it, so each worker keeps one and clears only what it used.
+        Parallel.For(0, palettes.Length, static () => new Bin[BinCount], (strip, _, histogram) =>
+        {
+            var first = strip * stripHeight;
+            var rows = pixels.AsSpan(first * width * 4, Math.Min(stripHeight, height - first) * width * 4);
+            palettes[strip] = FewColors(rows) ? null : BuildPalette(rows, histogram);
+            return histogram;
+        }, static _ => { });
 
-        var palette = BuildPalette(pixels);
-        Dither(pixels, width, height, palette);
+        Dither(pixels, width, height, stripHeight, palettes);
     }
 
-    private static bool FewColors(byte[] pixels)
+    private static bool FewColors(ReadOnlySpan<byte> pixels)
     {
         var seen = new HashSet<int>(MaxColors + 1);
         var last = -1;
@@ -70,21 +86,26 @@ internal static class SixelQuantizer
     private static int BinOf(int red, int green, int blue)
         => (red >> BinShift) << (2 * BinBits) | (green >> BinShift) << BinBits | blue >> BinShift;
 
-    private static (byte Red, byte Green, byte Blue)[] BuildPalette(byte[] pixels)
+    /// <param name="histogram">All zero, and all zero again afterwards.</param>
+    private static (byte Red, byte Green, byte Blue)[] BuildPalette(ReadOnlySpan<byte> pixels, Bin[] histogram)
     {
-        var histogram = new Bin[BinCount];
+        var used = new List<int>();
         for (var i = 0; i < pixels.Length; i += 4)
         {
-            ref var bin = ref histogram[BinOf(pixels[i], pixels[i + 1], pixels[i + 2])];
-            bin.Count++;
+            var at = BinOf(pixels[i], pixels[i + 1], pixels[i + 2]);
+            ref var bin = ref histogram[at];
+            if (bin.Count++ == 0) used.Add(at);
             bin.Red += pixels[i];
             bin.Green += pixels[i + 1];
             bin.Blue += pixels[i + 2];
         }
 
-        var bins = Array.FindAll(histogram, static b => b.Count > 0);
-        foreach (ref var bin in bins.AsSpan())
+        var bins = new Bin[used.Count];
+        for (var i = 0; i < bins.Length; i++)
         {
+            bins[i] = histogram[used[i]];
+            histogram[used[i]] = default;
+            ref var bin = ref bins[i];
             (bin.Red, bin.Green, bin.Blue) = (bin.Red / bin.Count, bin.Green / bin.Count, bin.Blue / bin.Count);
             // Not the count itself: a background of a million pixels would take most of the slots for shades the dither
             // makes anyway, and leave a star of fifty pixels without its colour, which no mix of the others can make.
@@ -170,17 +191,30 @@ internal static class SixelQuantizer
     /// <summary>What a terminal shows for a value <see cref="OnPercent"/> gave.</summary>
     internal static float Shown(byte value) => value * 100 / 255 * 2.55f;
 
-    private static void Dither(byte[] pixels, int width, int height, (byte Red, byte Green, byte Blue)[] palette)
+    private static void Dither(byte[] pixels, int width, int height, int stripHeight, (byte Red, byte Green, byte Blue)[]?[] palettes)
     {
-        var shown = Array.ConvertAll(palette, static c => (Red: Shown(c.Red), Green: Shown(c.Green), Blue: Shown(c.Blue)));
+        (byte Red, byte Green, byte Blue)[]? palette = null;
+        (float Red, float Green, float Blue)[] shown = [];
         var nearest = new short[BinCount];
-        Array.Fill(nearest, (short)-1);
 
         // One pixel of margin on each side, so the spread needs no edge test.
         var row = new float[(width + 2) * 3];
         var below = new float[(width + 2) * 3];
         for (var y = 0; y < height; y++)
         {
+            if (y % stripHeight == 0 && (palette = palettes[y / stripHeight]) is not null)
+            {
+                shown = Array.ConvertAll(palette, static c => (Shown(c.Red), Shown(c.Green), Shown(c.Blue)));
+                Array.Fill(nearest, (short)-1);
+            }
+
+            if (palette is null)
+            {
+                // A strip that is kept as it is takes no spread and leaves none.
+                Array.Clear(row);
+                continue;
+            }
+
             // Every other row runs backwards: always in one direction the spread draws diagonal worms in flat areas.
             var step = (y & 1) == 0 ? 1 : -1;
             var x = step > 0 ? 0 : width - 1;
