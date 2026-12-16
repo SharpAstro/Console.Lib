@@ -105,7 +105,15 @@ set `NO_COLOR`) to force every image to alt text.
 dotnet tool install --global SharpAstro.Mdcat
 ```
 
-Auto-updatable (`dotnet tool update -g mdcat`) and discoverable via
+Or run it without installing it (.NET 10 SDK):
+
+```bash
+dnx SharpAstro.Mdcat README.md
+```
+
+In Git Bash, which does not find `dnx`, that is `dotnet tool exec SharpAstro.Mdcat README.md`.
+
+Auto-updatable (`dotnet tool update -g SharpAstro.Mdcat`) and discoverable via
 `dotnet tool search mdcat`. The bundled math font ships inside the package, so
 display math works out of the box.
 

@@ -48,6 +48,15 @@ public class ImgCatViewerChannelTests
         }
     }
 
+    [Fact]
+    public void Self_IsTheProgramsFile_OrTheHostWithItsDll()
+    {
+        var (folder, tool) = (Path.Combine("x", "tools"), Path.Combine("x", "imgcat.exe"));
+        WindowsTerminalSplit.Self(tool, folder).ShouldBe([tool]);
+        WindowsTerminalSplit.Self(Path.Combine("sdk", "dotnet.exe"), folder)
+            .ShouldBe([Path.Combine("sdk", "dotnet.exe"), Path.Combine(folder, "imgcat.dll")]);
+    }
+
     [Theory]
     [InlineData("◐ Behavior differences between two sessions", "◑ Behavior differences between two sessions", true)]
     [InlineData("SharpAstro.AppShell.dll version mismatch", "✳ SharpAstro.AppShell.dll version mismatch", true)]

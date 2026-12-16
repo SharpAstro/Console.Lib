@@ -2,7 +2,7 @@
 
 A .NET library for building terminal applications with dock-based layouts, widgets, mouse/keyboard input, VT styling, and Sixel graphics rendering. AOT-compatible, targeting .NET 10.
 
-This repo also ships **[mdcat](src/MdCat/README.md)** — a `cat`-for-Markdown CLI built on the library (see [below](#mdcat--cat-for-markdown)).
+This repo also ships **[mdcat](src/MdCat/README.md)** — a `cat`-for-Markdown CLI built on the library (see [below](#mdcat--cat-for-markdown)), and **[imgcat](src/ImgCat/README.md)**, the same for images.
 
 [![CI/CD](https://github.com/SharpAstro/Console.Lib/actions/workflows/dotnet.yml/badge.svg)](https://github.com/SharpAstro/Console.Lib/actions/workflows/dotnet.yml)
 
@@ -49,6 +49,7 @@ palette on truecolor terminals.
 
 ```bash
 dotnet tool install --global SharpAstro.Mdcat   # .NET global tool (needs the .NET 10 runtime)
+dnx SharpAstro.Mdcat README.md       # or run it once, without installing (.NET 10 SDK)
 mdcat README.md                      # render a file
 cat notes.md | mdcat -               # render from stdin
 ```

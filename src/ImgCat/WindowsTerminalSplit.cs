@@ -7,9 +7,16 @@ namespace ImgCat;
 /// <summary>Opens the viewer in a split of a Windows Terminal window, and gives the focus back to the pane that had it.</summary>
 internal static class WindowsTerminalSplit
 {
+    /// <summary>What starts this program again: its own file, or the dotnet host with its dll when that runs it (dnx, dotnet tool
+    /// exec), where the process is not this program's file.</summary>
+    internal static string[] Self(string processPath, string folder)
+        => Path.GetFileNameWithoutExtension(processPath).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? [processPath, Path.Combine(folder, "imgcat.dll")]
+            : [processPath];
+
     public static bool Open(string window, double size, string channel, out string why)
     {
-        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } self)
+        if (!OperatingSystem.IsWindows() || Environment.ProcessPath is not { } path)
         {
             why = "--pane needs Windows Terminal; use --view";
             return false;
@@ -20,7 +27,7 @@ internal static class WindowsTerminalSplit
         string[] arguments =
         [
             "-w", window, "split-pane", "-V", "--size", size.ToString(CultureInfo.InvariantCulture), "--title", "imgcat",
-            self, "--follow", "--channel", channel, ";", "move-focus", "left",
+            .. Self(path, AppContext.BaseDirectory), "--follow", "--channel", channel, ";", "move-focus", "left",
         ];
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         try

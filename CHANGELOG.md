@@ -9,6 +9,18 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.2
+
+**New tool: `SharpAstro.Imgcat`** (`src/ImgCat`, command `imgcat`), the sibling of mdcat for images. It prints images, shows
+them full window (`--view`) or in a Windows Terminal split (`--pane`), where a viewer that is open takes over what later calls
+send. The viewer zooms and pans, flips between images (those of one size keep zoom and place, to compare them) and reads a file
+again when it changes. [src/ImgCat/README.md](src/ImgCat/README.md) has the rest.
+
+The library's public API does not change. New and internal, for the tool: `ImageResampler` (a part of an image at a zoom) and
+`SixelQuantizer`, which chooses a palette before `SixelEncoder` does. The encoder keeps the 255 most frequent colours, which in
+a photograph are all background. The 255 are a limit of one sixel image and not of the screen, so imgcat sends a picture as one
+image for each row of cells, each with a palette of its own: 5,992 colours instead of 255 on a 1800x780 view of a star field.
+
 ## 6.1
 
 Closes #141. `TerminalPalette.FromEnvironment()` no longer falls back to the nominal CGA colours where it cannot tell
