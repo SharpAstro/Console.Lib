@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using Console.Lib;
 using DIR.Lib;
@@ -16,23 +17,34 @@ internal static class Program
               --channel <name>         which viewer (default: the one of the Windows Terminal pane this runs in)
               --window <name>          which Windows Terminal window splits (default: the one used last)
               --size <0.1 to 0.9>      the split's share of the width (default: 0.5)
+              --if-front               open a split only while this tab is the one in front, where the split would land
+          imgcat --add <image>...      add them to this pane's viewer, which stays at the image it shows
+          imgcat --front               only say whether this tab is the one in front, by the exit code
+
+        Exit codes: 0 done, 1 failed, 2 wrong usage, 3 this tab is not in front (--front; --if-front, which keeps the
+        images for the next --pane), 4 no viewer is open (--add).
 
         In the viewer: n and p (or space and backspace) the next and previous image, f fit, 1 one to one, + and - or the
         wheel zoom, arrows or a drag move, q closes. Images of one size keep the zoom and the place, to compare them.
         """;
+
+    private const int NotInFront = 3, NoViewer = 4;
+    private static readonly TimeSpan OpenWait = TimeSpan.FromSeconds(5);
 
     public static async Task<int> Main(string[] args)
     {
         SysConsole.OutputEncoding = Encoding.UTF8;
 
         var (mode, channel, window, size) = ("print", ViewerChannel.OfThisPane(Environment.GetEnvironmentVariable("WT_SESSION")), "0", 0.5);
+        var onlyInFront = false;
         var files = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
                 case "-h" or "--help": SysConsole.WriteLine(Usage); return 0;
-                case "--view" or "--pane" or "--follow": mode = args[i][2..]; break;
+                case "--if-front": onlyInFront = true; break;
+                case "--view" or "--pane" or "--add" or "--front" or "--follow": mode = args[i][2..]; break;
                 case "--channel" when i + 1 < args.Length: channel = args[++i]; break;
                 case "--window" when i + 1 < args.Length: window = args[++i]; break;
                 case "--size" when i + 1 < args.Length && double.TryParse(args[i + 1], out var share) && share is >= 0.1 and <= 0.9:
@@ -50,7 +62,7 @@ internal static class Program
             return Fail("a channel's name is letters, digits, '-' and '_'", 2);
         }
 
-        if (files.Count == 0 && mode != "follow") return Fail(Usage, 2);
+        if (files.Count == 0 && mode is not ("follow" or "front")) return Fail(Usage, 2);
         foreach (var file in files)
         {
             if (!File.Exists(file)) return Fail($"no such file: {file}", 1);
@@ -60,13 +72,26 @@ internal static class Program
         switch (mode)
         {
             case "pane":
+                // Sent first: a split that has to wait shows them when it opens.
                 viewer.Send(files);
-                return viewer.IsOpen || WindowsTerminalSplit.Open(window, size, channel, out var why) ? 0 : Fail(why, 1);
+                if (viewer.IsOpen) return 0;
+                if (onlyInFront && !TerminalTab.IsInFront()) return NotInFront;
+                if (!WindowsTerminalSplit.Open(window, size, channel, out var why)) return Fail(why, 1);
+
+                // Until the viewer is there, so that a command right after this one finds it and does not split again.
+                for (var waited = Stopwatch.StartNew(); !viewer.IsOpen && waited.Elapsed < OpenWait;) await Task.Delay(50);
+                return viewer.IsOpen ? 0 : Fail("the split did not open a viewer", 1);
+            case "front":
+                return TerminalTab.IsInFront() ? 0 : NotInFront;
+            case "add":
+                if (!viewer.IsOpen) return NoViewer;
+                viewer.Add(files);
+                return 0;
             case "view":
                 viewer.Send(files);
                 return await Viewer.RunAsync(viewer) ?? Fail($"a viewer is open on channel {channel}; it shows them now", 0);
             case "follow":
-                return await Viewer.RunAsync(viewer) ?? Fail($"a viewer is open on channel {channel}", 1);
+                return await Viewer.RunAsync(viewer) ?? Fail($"a viewer is open on channel {channel}", 0);   // 0 closes the split
             default:
                 return await PrintAsync(files);
         }

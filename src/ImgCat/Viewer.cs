@@ -9,7 +9,7 @@ internal sealed class Viewer
 {
     private const int CachedPictures = 4;
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(15), FileCheck = TimeSpan.FromMilliseconds(250),
-        KeysWait = TimeSpan.FromSeconds(1);
+        KeysWait = TimeSpan.FromSeconds(1), DeafFor = TimeSpan.FromMilliseconds(500);
 
     private readonly VirtualTerminal _terminal;
     private readonly ViewerChannel _channel;
@@ -47,19 +47,24 @@ internal sealed class Viewer
 
         terminal.EnterAlternateScreen();
         await new Viewer(terminal, channel).LoopAsync();
+        channel.Forget();
         return 0;
     }
 
     private async Task LoopAsync()
     {
         var nextCheck = DateTime.MinValue;
+        // A new split has the keyboard for a moment, before it goes back to the pane that is being typed in: what arrives
+        // then is not meant for the viewer, and a stray q would close it.
+        var deafUntil = DateTime.UtcNow + DeafFor;
         while (!_done)
         {
             // A key typed right after a flip is meant for the image that is still loading, so it waits for that one; not for
             // long, so that a huge image can be left.
             while (!_done && _terminal.HasInput() && (_loading is null || DateTime.UtcNow - _loadingSince > KeysWait))
             {
-                Handle(_terminal.TryReadInput());
+                var input = _terminal.TryReadInput();
+                if (DateTime.UtcNow >= deafUntil) Handle(input);
             }
 
             if (DateTime.UtcNow >= nextCheck)
@@ -84,8 +89,11 @@ internal sealed class Viewer
             var (files, stamp) = _channel.Read();
             if (files.Length > 0)
             {
+                // Images added at the end do not take the one that is being looked at away.
+                var added = _files.Length > 0 && files.Length > _files.Length && files.AsSpan().StartsWith(_files);
                 (_files, _stamp) = (files, stamp);
-                Show(0);
+                if (!added) Show(0);
+                _dirty = true;
                 return;
             }
         }

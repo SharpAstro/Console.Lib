@@ -45,6 +45,13 @@ internal sealed class ViewerChannel(string name)
         File.Move(next, _list, overwrite: true);
     }
 
+    /// <summary>Puts images after those sent before; one that is there already stays where it is.</summary>
+    public void Add(IReadOnlyList<string> files)
+    {
+        var sent = Read().Files;
+        if (files.Except(sent, StringComparer.OrdinalIgnoreCase).ToArray() is { Length: > 0 } more) Send([.. sent, .. more]);
+    }
+
     /// <summary>The images last sent, and a stamp that changes when some are sent again.</summary>
     public (string[] Files, DateTime Stamp) Read()
     {
@@ -57,6 +64,9 @@ internal sealed class ViewerChannel(string name)
             return ([], default);   // being replaced at this moment: the next look reads it
         }
     }
+
+    /// <summary>Drops the list: what its viewer does when it closes.</summary>
+    public void Forget() => File.Delete(_list);
 
     public DateTime Stamp => File.GetLastWriteTimeUtc(_list);
 

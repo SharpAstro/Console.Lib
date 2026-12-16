@@ -31,4 +31,29 @@ public class ImgCatViewerChannelTests
 
         one.IsOpen.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Add_PutsNewImagesAtTheEnd_AndNoneTwice()
+    {
+        var channel = new ViewerChannel($"test-{Guid.NewGuid()}");
+        try
+        {
+            channel.Send(["a.png", "b.png"]);
+            channel.Add(["b.png", "c.png"]);
+            channel.Read().Files.ShouldBe(["a.png", "b.png", "c.png"]);
+        }
+        finally
+        {
+            channel.Forget();
+        }
+    }
+
+    [Theory]
+    [InlineData("◐ Behavior differences between two sessions", "◑ Behavior differences between two sessions", true)]
+    [InlineData("SharpAstro.AppShell.dll version mismatch", "✳ SharpAstro.AppShell.dll version mismatch", true)]
+    [InlineData("PowerShell", "imgcat", false)]
+    [InlineData("", "", false)]
+    [InlineData("✳", "◐", false)]
+    public void SameTitle_IgnoresTheMarkInFront(string window, string console, bool same)
+        => TerminalTab.SameTitle(window, console).ShouldBe(same);
 }
