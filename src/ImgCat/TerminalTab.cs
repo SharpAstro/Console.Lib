@@ -37,7 +37,8 @@ internal static class TerminalTab
         {
             using var output = new SafeFileHandle(CreateFileW("CONOUT$", GenericReadWrite, 3, 0, 3, 0, 0), ownsHandle: true);
             if (output.IsInvalid) return (bool?)false;
-            RandomAccess.Write(output, "\a"u8, 0);
+            using var stream = new FileStream(output, FileAccess.Write, bufferSize: 0);
+            stream.Write("\a"u8);
             return true;
         }) == true;
     }
