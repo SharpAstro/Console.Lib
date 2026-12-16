@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A prototype: not packed and not published by CI (dotnet.yml packs src/MdCat by name, mdcat-release.yml likewise).
+       It is in the solution so that the normal build and its AOT analyzers cover it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>imgcat</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Console.Lib\Console.Lib.csproj" />
+    <InternalsVisibleTo Include="Console.Lib.Tests" />
+  </ItemGroup>
+
+</Project>

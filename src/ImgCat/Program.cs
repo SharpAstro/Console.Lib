@@ -1,0 +1,105 @@
+using System.Text;
+using Console.Lib;
+using DIR.Lib;
+using SysConsole = System.Console;
+
+namespace ImgCat;
+
+internal static class Program
+{
+    private const string Usage = """
+        imgcat: images in the terminal, as sixel where it has that and as half blocks where it does not.
+
+          imgcat <image>...            print them here
+          imgcat --view <image>...     look at them here, full window
+          imgcat --pane <image>...     look at them in a Windows Terminal split; a viewer that is open takes them over
+              --channel <name>         which viewer (default: default). Each channel has one viewer of its own
+              --window <name>          which Windows Terminal window splits (default: the one used last)
+              --size <0.1 to 0.9>      the split's share of the width (default: 0.5)
+
+        In the viewer: n and p (or space and backspace) the next and previous image, f fit, 1 one to one, + and - or the
+        wheel zoom, arrows or a drag move, q closes. Images of one size keep the zoom and the place, to compare them.
+        """;
+
+    public static async Task<int> Main(string[] args)
+    {
+        SysConsole.OutputEncoding = Encoding.UTF8;
+
+        var (mode, channel, window, size) = ("print", "default", "0", 0.5);
+        var files = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "-h" or "--help": SysConsole.WriteLine(Usage); return 0;
+                case "--view" or "--pane" or "--follow": mode = args[i][2..]; break;
+                case "--channel" when i + 1 < args.Length: channel = args[++i]; break;
+                case "--window" when i + 1 < args.Length: window = args[++i]; break;
+                case "--size" when i + 1 < args.Length && double.TryParse(args[i + 1], out var share) && share is >= 0.1 and <= 0.9:
+                    size = share;
+                    i++;
+                    break;
+                case var option when option.StartsWith('-') && !File.Exists(option):
+                    return Fail($"unknown or incomplete option {option}\n\n{Usage}", 2);
+                case var file: files.Add(Path.GetFullPath(file)); break;
+            }
+        }
+
+        if (channel.AsSpan().IndexOfAnyExcept(ViewerChannel.NameCharacters) >= 0 || channel.Length is 0 or > 80)
+        {
+            return Fail("a channel's name is letters, digits, '-' and '_'", 2);
+        }
+
+        if (files.Count == 0 && mode != "follow") return Fail(Usage, 2);
+        foreach (var file in files)
+        {
+            if (!File.Exists(file)) return Fail($"no such file: {file}", 1);
+        }
+
+        var viewer = new ViewerChannel(channel);
+        switch (mode)
+        {
+            case "pane":
+                viewer.Send(files);
+                return viewer.IsOpen || WindowsTerminalSplit.Open(window, size, channel, out var why) ? 0 : Fail(why, 1);
+            case "view":
+                viewer.Send(files);
+                return await Viewer.RunAsync(viewer) ?? Fail($"a viewer is open on channel {channel}; it shows them now", 0);
+            case "follow":
+                return await Viewer.RunAsync(viewer) ?? Fail($"a viewer is open on channel {channel}", 1);
+            default:
+                return await PrintAsync(files);
+        }
+    }
+
+    private static int Fail(string why, int code)
+    {
+        SysConsole.Error.WriteLine($"imgcat: {why}");
+        return code;
+    }
+
+    private static async Task<int> PrintAsync(List<string> files)
+    {
+        await using var terminal = new VirtualTerminal();
+        await terminal.InitAsync();
+        var failed = 0;
+        foreach (var file in files)
+        {
+            if (Picture.Load(file, out var why) is not { } picture)
+            {
+                SysConsole.Error.WriteLine($"imgcat: {file}: {why}");
+                failed = 1;
+                continue;
+            }
+
+            var (columns, rows) = terminal.Size;
+            var frame = new Frame(terminal, Math.Max(1, columns - 1), Math.Max(1, rows - 2));
+            var view = new PictureView(picture.Width, picture.Height);
+            frame.Paint(picture, view.Place(frame.PixelWidth, frame.PixelHeight), SysConsole.Out);
+            SysConsole.Out.WriteLine();
+        }
+
+        SysConsole.Out.Flush();
+        return failed;
+    }
+}

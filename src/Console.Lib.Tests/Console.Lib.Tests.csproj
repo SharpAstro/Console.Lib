@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Console.Lib\Console.Lib.csproj" />
+    <!-- The image viewer prototype, for its view arithmetic (internal, via InternalsVisibleTo). -->
+    <ProjectReference Include="..\ImgCat\ImgCat.csproj" />
     <!-- The MCP sidecar, for its registry reader and discovery merge (internal, via InternalsVisibleTo). -->
     <ProjectReference Include="..\Console.Lib.Inspector\Console.Lib.Inspector.csproj" />
   </ItemGroup>
