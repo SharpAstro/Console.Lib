@@ -456,8 +456,8 @@ public sealed class TreeView<TItem> : Widget where TItem : class, ITreeNode<TIte
             return;
         }
 
-        // Twirl glyph: ▶ collapsed, ▼ expanded, · leaf. Always followed by a space.
-        var twirl = !item.HasChildren ? '·' : (_expanded.Contains(item) ? '▼' /*▼*/ : '▶' /*▶*/);
+        // Twirl glyph: ► collapsed, ▼ expanded, · leaf. Always followed by a space.
+        var twirl = !item.HasChildren ? '·' : (_expanded.Contains(item) ? '▼' : CellLayout.RightTriangle);
         var twirlStyle = isSelected ? _twirlSelStyle : _twirlStyle;
 
         // Without colour the selected row is reverse video, from the twirl on, as ScrollableList's cursor row is.

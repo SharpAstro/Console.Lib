@@ -9,6 +9,14 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.6
+
+**The left and right triangles and the text cursor are characters every terminal font has.** Of Cascadia Mono, Cascadia Code,
+Consolas, Lucida Console and Courier New, only the two Cascadias have U+25C0 and U+25B6, and none has U+2336, so a terminal on
+another font showed a substitute or a box. `CaretLeft` and `CaretRight` are now U+25C4 and U+25BA, and `IBeam` is a capital I
+(#103). The menus' marker and the tree's fold mark drew the same triangle and follow. `Pointer` had U+25BA and is now U+00A4, a
+ring with four rays. A test that reads one of these characters from the screen needs the new one.
+
 ## 6.5
 
 **The wireframe checks know a scroll viewport.** `EmptyRows` no longer reports a scrolled area that is taller than the lines it holds

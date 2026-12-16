@@ -43,7 +43,7 @@ public sealed class MenuWidget(ITerminalViewport viewport, MenuColors? colors = 
         if (w <= 0 || h <= 0) return;
 
         var bounds = new Rect<int>(0, 0, w, h);
-        _arranged = Layout.Engine.Arrange(MenuLayout.BuildTree(_model, _colors, fontSize: 1f), bounds, MeasureCtx);
+        _arranged = Layout.Engine.Arrange(WithCellMarker(MenuLayout.BuildTree(_model, _colors, fontSize: 1f)), bounds, MeasureCtx);
         CellLayout.Paint(Viewport, _arranged);
     }
 
@@ -79,7 +79,7 @@ public sealed class MenuWidget(ITerminalViewport viewport, MenuColors? colors = 
         // The planner starts the font at maxW * FontToCard; make that one cell (it is capped further to fit).
         style = style with { FontToCard = 1f / maxW };
 
-        var tree = MenuLayout.BuildPanel(_model, _colors, style, CellFloatMeasureContext.Instance, w, h);
+        var tree = WithCellMarker(MenuLayout.BuildPanel(_model, _colors, style, CellFloatMeasureContext.Instance, w, h));
         if (CloseMark != DefaultCloseMark) tree = ReplaceCloseMark(tree, CloseMark);
         tree = CentreCard(tree, MathF.Min(maxW, room), w, h, style.Border?.Width ?? 0f);
         _arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, w, h), CellMeasureContext.CellAuthored);
@@ -90,6 +90,18 @@ public sealed class MenuWidget(ITerminalViewport viewport, MenuColors? colors = 
 
     // DIR.Lib's markers ("▶  " / "   ") are internal; both are this wide.
     private const int MarkerWidth = 3;
+
+    // DIR.Lib marks the selected item with U+25B6, which a pixel host finds in a fallback face. A terminal's font may not
+    // have it, so the marker is swapped in the built tree for the triangle every one has (#103).
+    private static Layout.Node WithCellMarker(Layout.Node node) => node switch
+    {
+        Layout.Node.Overlay o => o with { Base = WithCellMarker(o.Base), Top = WithCellMarker(o.Top) },
+        Layout.Node.Anchored a => a with { Child = WithCellMarker(a.Child) },
+        Layout.Node.Stack s => s with { Children = [.. s.Children.Select(WithCellMarker)] },
+        Layout.Node.Leaf { Hit: HitResult.ListItemHit, Content: Layout.Content.Text { Value: ['\u25B6', .. var rest] } t } l
+            => l with { Content = t with { Value = CellLayout.RightTriangle + rest } },
+        _ => node,
+    };
 
     /// <summary>
     /// Adapts the built panel so its content is centred on the card: the card's column fills the card (DIR.Lib leaves

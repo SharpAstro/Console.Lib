@@ -112,6 +112,18 @@ public sealed class CellMeasureContext(float designUnitsPerColumn = 1f, float de
 /// </summary>
 public static class CellLayout
 {
+    /// <summary>
+    /// The horizontal triangles of a cell surface: the POINTERS, U+25C4 and U+25BA, not the triangles U+25C0 and U+25B6.
+    /// Of Cascadia Mono, Cascadia Code, Consolas, Lucida Console and Courier New only the two Cascadias carry the
+    /// triangles, and all five carry the pointers, as they do U+25B2 and U+25BC. A terminal does not say which font it
+    /// draws in, so a mark has to be one every font has (#103, the owner's choice). The carets, the menus' marker and the
+    /// tree's fold mark all draw these.
+    /// </summary>
+    internal const char LeftTriangle = '\u25C4';
+
+    /// <inheritdoc cref="LeftTriangle"/>
+    internal const char RightTriangle = '\u25BA';
+
     /// <summary>Paints the arranged tree to <paramref name="viewport"/> in cell coordinates (0-based within the viewport).</summary>
     public static void Paint(ITerminalViewport viewport, ImmutableArray<Layout.ArrangedNode<int>> arranged,
         Action<Layout.Content.Fill, Rect<int>>? drawFill = null)
@@ -522,13 +534,13 @@ public static class CellLayout
             // hairline with a hole that the font's hinting closes up at small point sizes.
             Layout.IconKind.CaretUp => "\u25B2",
             Layout.IconKind.CaretDown => "\u25BC",
-            // The horizontal pair, from the same filled-triangle block so all four share a weight. New in
-            // DIR.Lib 9.2, and the reason a kind added there is a two-repo change: the pixel side draws it
+            // The horizontal pair, from the same filled-triangle block so all four share a weight (see LeftTriangle for
+            // which of the block's two pairs, and why). New in DIR.Lib 9.2, and the reason a kind added there is a two-repo change: the pixel side draws it
             // and the cell side spells it, and a kind with only one of those falls back to the placeholder.
             // `EveryIconKindHasAGlyph_SoNoneFallsBackToThePlaceholder` is what says so, and it is exactly
             // the test that caught these two.
-            Layout.IconKind.CaretLeft => "\u25C0",
-            Layout.IconKind.CaretRight => "\u25B6",
+            Layout.IconKind.CaretLeft => LeftTriangle.ToString(),
+            Layout.IconKind.CaretRight => RightTriangle.ToString(),
             // ASCII plus, and the MATHEMATICAL minus rather than the ASCII hyphen. The pair exists so the
             // two marks line up in a stepper, and hyphen-minus is the one character that reliably breaks
             // that: most faces draw it shorter and higher than the plus's crossbar, because it is a
@@ -559,11 +571,12 @@ public static class CellLayout
             // reasoning the carets are filled triangles: at one cell a hairline stroke is what the
             // font's hinting closes up. The open centre is also what keeps it from reading as Plus.
             Layout.IconKind.Pan => "✜",
-            // IBeam is a stem with a serif at each end, and APL's I-beam is precisely that shape and
-            // is named it. Like Minus it cannot ink its full square -- it is tall and narrow by
+            // IBeam is a stem with a serif at each end, which is the capital I of a monospaced face: it is drawn with
+            // its serifs so the column is filled. APL's I-beam, U+2336, is the shape by name and is in none of the five
+            // faces (#103). Like Minus it cannot ink its full square -- it is tall and narrow by
             // definition -- and the serifs are the load-bearing part: a bare stem at cell size is a
             // box-drawing separator, which is the one thing it must not be mistaken for.
-            Layout.IconKind.IBeam => "⌶",
+            Layout.IconKind.IBeam => "I",
             // Check (DIR.Lib 11.1) is the plain CHECK MARK, U+2713, not the heavy U+2714 and never the
             // emoji U+2705: a terminal draws an emoji in its own colour, and the tick has to take the
             // cell's pen like every other mark here. (This said Dingbats is covered by the monospace faces a
@@ -623,8 +636,9 @@ public static class CellLayout
             // waves that say "again", so the pair cannot be mistaken for each other.
             Layout.IconKind.Rotate => "↨",
             Layout.IconKind.Refresh => "≈",
-            // The pointing triangle, apart from CaretRight's U+25B6 by being the narrower U+25BA.
-            Layout.IconKind.Pointer => "►",
+            // "Point at this", a crosshair in pixels: the currency sign, a ring with a ray at each corner. It was U+25BA,
+            // which is CaretRight's since #103.
+            Layout.IconKind.Pointer => "\u00A4",
             // The pilcrow, a copied paragraph; the double-bar that would say "two sheets" is Consolas-only.
             Layout.IconKind.Copy => "¶",
             // The inverted question mark: ASCII '?' is this switch's own placeholder, which would make Help
@@ -640,8 +654,7 @@ public static class CellLayout
             Layout.IconKind.Canvas => "┼",
             // The inverse bullet, a dark disc with a light core, apart from ThemeDark's solid U+25CF.
             Layout.IconKind.Night => "◘",
-            // In play (a play triangle in pixels): the single right guillemet, "going on", apart from Pointer's U+25BA
-            // and CaretRight's U+25B6.
+            // In play (a play triangle in pixels): the single right guillemet, "going on", apart from CaretRight's U+25BA.
             Layout.IconKind.InPlay => "›",
             // Everything (a stack of layers in pixels): the n-ary sum, "all of it", apart from List's U+2261.
             Layout.IconKind.Everything => "∑",

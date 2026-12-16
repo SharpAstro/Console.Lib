@@ -22,6 +22,10 @@ public class CellLayoutIconTests
     [InlineData(Layout.IconKind.Auto, 'A')]
     [InlineData(Layout.IconKind.CaretUp, '\u25B2')]
     [InlineData(Layout.IconKind.CaretDown, '\u25BC')]
+    // The horizontal pair and the I-beam in characters all five terminal faces carry (#103).
+    [InlineData(Layout.IconKind.CaretLeft, '\u25C4')]
+    [InlineData(Layout.IconKind.CaretRight, '\u25BA')]
+    [InlineData(Layout.IconKind.IBeam, 'I')]
     [InlineData(Layout.IconKind.Plus, '+')]
     [InlineData(Layout.IconKind.Minus, '\u2212')]
     [InlineData(Layout.IconKind.ThemeLight, '\u25CB')]
@@ -48,7 +52,7 @@ public class CellLayoutIconTests
     [InlineData(Layout.IconKind.Terminal, '\u00BB')]
     [InlineData(Layout.IconKind.Rotate, '\u21A8')]
     [InlineData(Layout.IconKind.Refresh, '\u2248')]
-    [InlineData(Layout.IconKind.Pointer, '\u25BA')]
+    [InlineData(Layout.IconKind.Pointer, '\u00A4')]
     [InlineData(Layout.IconKind.Copy, '\u00B6')]
     [InlineData(Layout.IconKind.Help, '\u00BF')]
     [InlineData(Layout.IconKind.Link, '\u221E')]
@@ -105,6 +109,7 @@ public class CellLayoutIconTests
         GlyphOf(Layout.IconKind.Night).ShouldNotBe(GlyphOf(Layout.IconKind.ThemeDark));
         GlyphOf(Layout.IconKind.InPlay).ShouldNotBe(GlyphOf(Layout.IconKind.Pointer));
         GlyphOf(Layout.IconKind.InPlay).ShouldNotBe(GlyphOf(Layout.IconKind.CaretRight));
+        GlyphOf(Layout.IconKind.Pointer).ShouldNotBe(GlyphOf(Layout.IconKind.CaretRight));
         GlyphOf(Layout.IconKind.Everything).ShouldNotBe(GlyphOf(Layout.IconKind.List));
     }
 

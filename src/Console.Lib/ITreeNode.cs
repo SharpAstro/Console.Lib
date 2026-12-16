@@ -28,7 +28,7 @@ public interface ITreeNode<TSelf> where TSelf : class, ITreeNode<TSelf>
 
     /// <summary>
     /// True when this node has (or could have) children — used to decide
-    /// whether to draw an expandable twirl ('▶' / '▼') versus a leaf marker
+    /// whether to draw an expandable twirl ('►' / '▼') versus a leaf marker
     /// ('·'). Default implementation returns <c>Children.Count &gt; 0</c>;
     /// override when children are populated lazily (e.g. for an on-disk folder
     /// that has not yet been enumerated, return <c>true</c> so the twirl is
