@@ -19,7 +19,7 @@ internal static class WindowsTerminalSplit
         // wt reads a ';' of its own as the end of a command: the split, then the focus back to the left.
         string[] arguments =
         [
-            "-w", window, "split-pane", "-V", "--size", size.ToString(CultureInfo.InvariantCulture), "--title", $"imgcat {channel}",
+            "-w", window, "split-pane", "-V", "--size", size.ToString(CultureInfo.InvariantCulture), "--title", "imgcat",
             self, "--follow", "--channel", channel, ";", "move-focus", "left",
         ];
         foreach (var argument in arguments) start.ArgumentList.Add(argument);

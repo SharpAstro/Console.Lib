@@ -6,11 +6,17 @@ namespace ImgCat;
 /// How a later <c>imgcat --pane</c> hands images to a viewer that is already open: a file with one path a line, which the
 /// viewer reads again when it changes, and a lock file the viewer holds open, which says that there is one. Both are in the
 /// user's own application data folder.
+/// <para>
+/// A channel is by default the Windows Terminal pane the command runs in (<see cref="OfThisPane"/>), so two sessions in two
+/// tabs have a viewer each. Not a process id: one process holds every window of the terminal, and an id is used again.
+/// </para>
 /// </summary>
 internal sealed class ViewerChannel(string name)
 {
     public static readonly SearchValues<char> NameCharacters =
         SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
+
+    private static readonly TimeSpan KeepLists = TimeSpan.FromDays(7);
 
     private static readonly string Folder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create), "imgcat");
@@ -20,9 +26,19 @@ internal sealed class ViewerChannel(string name)
 
     public string Name => name;
 
+    /// <summary>The channel of a pane, from its WT_SESSION: an id of its own that everything started in it inherits. A process
+    /// with none (another terminal, a background session) is on the shared channel, unless it names one.</summary>
+    public static string OfThisPane(string? wtSession) => Guid.TryParse(wtSession, out var pane) ? pane.ToString() : "default";
+
     public void Send(IReadOnlyList<string> files)
     {
         Directory.CreateDirectory(Folder);
+        // A viewer whose pane was closed leaves its list behind, and no later pane has the same id.
+        foreach (var list in Directory.EnumerateFiles(Folder, "*.list"))
+        {
+            if (list != _list && DateTime.UtcNow - File.GetLastWriteTimeUtc(list) > KeepLists) File.Delete(list);
+        }
+
         // Written beside and moved over, so a viewer never reads half a list.
         var next = $"{_list}.{Environment.ProcessId}";
         File.WriteAllLines(next, files);
@@ -51,7 +67,7 @@ internal sealed class ViewerChannel(string name)
         Directory.CreateDirectory(Folder);
         try
         {
-            return new FileStream(_lock, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            return new FileStream(_lock, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
         }
         catch (IOException)
         {

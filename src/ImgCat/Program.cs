@@ -12,8 +12,8 @@ internal static class Program
 
           imgcat <image>...            print them here
           imgcat --view <image>...     look at them here, full window
-          imgcat --pane <image>...     look at them in a Windows Terminal split; a viewer that is open takes them over
-              --channel <name>         which viewer (default: default). Each channel has one viewer of its own
+          imgcat --pane <image>...     look at them in a Windows Terminal split; this pane's viewer takes them over if open
+              --channel <name>         which viewer (default: the one of the Windows Terminal pane this runs in)
               --window <name>          which Windows Terminal window splits (default: the one used last)
               --size <0.1 to 0.9>      the split's share of the width (default: 0.5)
 
@@ -25,7 +25,7 @@ internal static class Program
     {
         SysConsole.OutputEncoding = Encoding.UTF8;
 
-        var (mode, channel, window, size) = ("print", "default", "0", 0.5);
+        var (mode, channel, window, size) = ("print", ViewerChannel.OfThisPane(Environment.GetEnvironmentVariable("WT_SESSION")), "0", 0.5);
         var files = new List<string>();
         for (var i = 0; i < args.Length; i++)
         {
