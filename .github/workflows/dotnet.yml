@@ -70,6 +70,9 @@ jobs:
     # Console.Lib. Same -p:Version melds its version with the library.
     - name: Pack mdcat tool
       run: dotnet pack src/MdCat/MdCat.csproj -c $BUILD_CONF -p:Version=${VERSION_PREFIX}${VERSION_REV}${VERSION_HASH} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true
+    # imgcat, packed as mdcat is and for the same reason.
+    - name: Pack imgcat tool
+      run: dotnet pack src/ImgCat/ImgCat.csproj -c $BUILD_CONF -p:Version=${VERSION_PREFIX}${VERSION_REV}${VERSION_HASH} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true
     - name: Upload NuGet package
       uses: actions/upload-artifact@v7
       with:

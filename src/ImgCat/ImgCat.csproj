@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>imgcat</AssemblyName>
+    <!-- A .NET tool, versioned and published with the library as mdcat is (src/MdCat/MdCat.csproj says why each of these is
+         so): dotnet.yml has a pack step for it. -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>imgcat</ToolCommandName>
+    <PackageId>SharpAstro.Imgcat</PackageId>
+    <Description>A 'cat' for images: prints them in the terminal, or shows them in a viewer with zoom, beside your shell in a Windows Terminal split. Sixel with far more than 256 colours, half blocks where there is no sixel.</Description>
+    <PackageTags>image;sixel;terminal;cat;viewer;tool;console;cli;png;jpeg;tiff;webp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <RepositoryUrl>https://github.com/SharpAstro/Console.Lib.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <RuntimeFrameworkVersion Condition="'$(RuntimeIdentifier)' == ''">10.0.0</RuntimeFrameworkVersion>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Console.Lib\Console.Lib.csproj" />
+    <InternalsVisibleTo Include="Console.Lib.Tests" />
+  </ItemGroup>
+
+</Project>

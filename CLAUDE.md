@@ -14,6 +14,10 @@ and per-platform native-AOT binaries (tag-driven via `mdcat-vX.Y.Z`, `mdcat-rele
 bundles STIX Two Math (`src/MdCat/Fonts/`) so display math renders without system fonts. See
 `src/MdCat/README.md`.
 
+**imgcat** (`src/ImgCat`) is its sibling for images: prints them, or shows them in a viewer (`--view`, or `--pane` in a Windows
+Terminal split). A .NET tool only (`SharpAstro.Imgcat`), packed by its own step in `dotnet.yml`, version melded likewise. It uses
+two internals of the library, `ImageResampler` and `SixelQuantizer`. See `src/ImgCat/README.md`.
+
 ## Versioning
 
 The project uses **SemVer** (`Major.Minor.Patch`) with CI-generated patch numbers. The major/minor part is maintained manually; the patch and metadata are injected by CI.
@@ -57,7 +61,7 @@ The property is called `VersionMajorMinor` rather than something Console.Lib-spe
 
 `src/Console.Lib.Inspector/Console.Lib.Inspector.csproj` states no `<VersionPrefix>`: the inspector package is melded to the library's version like everything else here (nuget.org has it at the library's numbers).
 
-**Package ids** (6.0, SharpAstro/.github#20): `SharpAstro.Console`, `SharpAstro.Console.Debug`, `SharpAstro.Console.Inspector` and `SharpAstro.Mdcat`; up to 5.54 they were `Console.Lib`, `Console.Lib.Debug`, `Console.Lib.Inspector` and `mdcat`, now deprecated. Only the package ids carry the prefix: the repo, the csproj files, the assemblies, the namespaces and the commands (`console-inspector`, `mdcat`) keep their names.
+**Package ids** (6.0, SharpAstro/.github#20): `SharpAstro.Console`, `SharpAstro.Console.Debug`, `SharpAstro.Console.Inspector`, `SharpAstro.Mdcat` and (from 6.2) `SharpAstro.Imgcat`; up to 5.54 they were `Console.Lib`, `Console.Lib.Debug`, `Console.Lib.Inspector` and `mdcat`, now deprecated. Only the package ids carry the prefix: the repo, the csproj files, the assemblies, the namespaces and the commands (`console-inspector`, `mdcat`) keep their names.
 
 The **mdcat** global tool's version is melded to Console.Lib's: CI passes the same `-p:Version` to the whole solution, and a dedicated `dotnet pack src/MdCat` step (mdcat is `PackAsTool`, so it can't use `GeneratePackageOnBuild`) publishes it to nuget.org alongside the library. Deriving its `VersionPrefix` keeps the LOCAL build in step too. (mdcat *binaries* — the native AOT GitHub Releases from `mdcat-release.yml` — are independent, tag-driven via `mdcat-vX.Y.Z`.)
 
