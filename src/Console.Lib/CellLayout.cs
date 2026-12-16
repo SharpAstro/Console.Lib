@@ -534,8 +534,10 @@ public static class CellLayout
             // hairline with a hole that the font's hinting closes up at small point sizes.
             Layout.IconKind.CaretUp => "\u25B2",
             Layout.IconKind.CaretDown => "\u25BC",
-            // The horizontal pair, from the same filled-triangle block so all four share a weight (see LeftTriangle for
-            // which of the block's two pairs, and why). New in DIR.Lib 9.2, and the reason a kind added there is a two-repo change: the pixel side draws it
+            // The horizontal pair: the one every font carries (see LeftTriangle for which of the block's two pairs, and
+            // why). It is smaller than the vertical pair in Cascadia Mono, Cascadia Code and Consolas (U+25BA/25C4 are
+            // 1020 by 720 font units against 1200 by 1020 for U+25B2/25BC, about 40% shorter on the base), so it does
+            // not share the vertical pair's weight there. New in DIR.Lib 9.2, and the reason a kind added there is a two-repo change: the pixel side draws it
             // and the cell side spells it, and a kind with only one of those falls back to the placeholder.
             // `EveryIconKindHasAGlyph_SoNoneFallsBackToThePlaceholder` is what says so, and it is exactly
             // the test that caught these two.
