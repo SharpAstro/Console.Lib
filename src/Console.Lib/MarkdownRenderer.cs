@@ -13,7 +13,9 @@ namespace Console.Lib;
 /// inline + block grammar (see <c>markdown-inline.lalr.yaml</c> and
 /// <c>markdown-block.lalr.yaml</c>) with the LaTeX math grammar
 /// (<c>latex.lalr.yaml</c>) invoked as a sub-parser on math bodies.
-/// Supports headers, bold, italic, links (with OSC 8 hyperlinks),
+/// Supports headers, bold, italic, links (with OSC 8 hyperlinks; a bare
+/// <c>http://</c>, <c>https://</c> or <c>www.</c> address is a link too, and
+/// shows once, not again as a dim <c>(url)</c>),
 /// tables, lists, horizontal rules, fenced code, inline + display
 /// math (Unicode / sixel / sextant / half-block), and colored text
 /// via the <c>[text]{color}</c> syntax.
@@ -57,8 +59,8 @@ public static partial class MarkdownRenderer
     /// document's own path can supply a resolver that turns such hrefs into
     /// <c>file://</c> URIs. The renderer never resolves paths itself, mirroring
     /// <paramref name="images"/>'s <see cref="MarkdownImageOptions.Resolver"/>. The
-    /// visible <c>(url)</c> text after the label always shows the original,
-    /// unresolved href.</param>
+    /// visible <c>(url)</c> text after the label of a <c>[text](url)</c> link always shows
+    /// the original, unresolved href; a bare address is its own label and shows once, with no <c>(url)</c>.</param>
     public static void Render(string markdown, TextWriter output, int width,
         ColorMode colorMode = ColorMode.TrueColor, MarkdownTheme? theme = null,
         BoxRenderMode? mathMode = null, string? mathFontPath = null,
