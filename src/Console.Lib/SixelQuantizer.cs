@@ -1,115 +1,169 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Console.Lib;
 
 /// <summary>
-/// Reduces a picture to colours a sixel image can carry, before <see cref="SixelEncoder"/> encodes it. The encoder keeps the
-/// 255 most FREQUENT colours and moves every other pixel to the nearest of them, which suits a drawn surface (a few flat
-/// colours and their antialiasing). In a photograph the frequent colours are all alike, so its rare ones (the colour of a
-/// star, a highlight) are lost and its gradients turn into bands.
+/// Turns one strip of a picture into at most 255 colours and an index for every pixel, for <see cref="SixelStrips"/>.
+/// <see cref="SixelEncoder"/> keeps the 255 most FREQUENT colours and moves every other pixel to the nearest of them, which suits
+/// a drawn surface (a few flat colours and their antialiasing). In a photograph the frequent colours are all alike, so its rare
+/// ones (the colour of a star, a highlight) are lost and its gradients turn into bands.
 /// <para>
 /// Here the palette comes from splitting the colours where they vary most (each split takes the box with the largest summed
-/// squared deviation and cuts it at its mean, on its widest channel), with a colour counting by the square root of its
-/// pixels, so a small but distant colour gets a slot of its own.
-/// What is left over is spread to the neighbouring pixels (Floyd and Steinberg), which keeps a gradient smooth. A picture
-/// that already has at most 255 colours is left as it is.
-/// </para>
-/// <para>
-/// <b>Strips.</b> The 255 are a limit of one sixel image, not of the screen: a terminal turns an image into pixels as it
-/// arrives, so images under one another each have 255 of their own. Cut into strips of one row of cells, a picture has that
-/// many for every 20 pixel rows, which is close to true colour (checked in Windows Terminal 1.25, 2026-12-16; a palette
-/// redefined WITHIN one image there recolours all of it). Each strip gets its palette here and the spread runs on from one to
-/// the next, so the cut does not show. The caller encodes the strips as images of their own.
+/// squared deviation and cuts it at its mean, on its widest channel), so a small but distant colour gets a slot of its own.
+/// What is left over is spread to the neighbouring pixels (Floyd and Steinberg), which keeps a gradient smooth. A strip that
+/// has at most 255 colours keeps them as they are.
 /// </para>
 /// <para>
 /// A sixel palette states a channel as a whole percentage, so there are 101 levels, not 256. The palette is chosen on those
 /// levels, and the error spread is measured against what the terminal will show, so that loss is dithered as well.
 /// </para>
+/// <para>
+/// A strip is worked out from its own pixels alone, so strips can be done side by side. Handing the spread on from the strip
+/// above was tried, and the rows beside a cut came no closer to the picture by it (star fields and gradients, 4x4 means).
+/// </para>
+/// <para>
+/// An instance is one worker's tables, 1.5 MB of them and rented, so it is kept for many strips. It is not thread-safe.
+/// </para>
 /// </summary>
-internal static class SixelQuantizer
+internal sealed class SixelQuantizer : IDisposable
 {
-    /// <summary>The colours <see cref="SixelEncoder"/> keeps without a loss.</summary>
-    internal const int MaxColors = 255;
+    /// <summary>The colours one sixel image can have here: the index after the last one stands for a pixel not painted.</summary>
+    internal const int MaxColors = SixelEncoder.MaxColors;
 
     private const int BinBits = 6;
     private const int BinShift = 8 - BinBits;
     private const int BinCount = 1 << (3 * BinBits);
+    private const byte NotLookedUp = 0xFF;
 
     private struct Bin
     {
-        public long Count;
+        public int Count;
         public double Red, Green, Blue;       // summed while the pixels are counted, then the mean
-        public double Weight;
     }
 
     private sealed class Box(int start, int length)
     {
         public readonly int Start = start;
         public readonly int Length = length;
-        public double Red, Green, Blue;       // the weighted mean
-        public double Deviation;              // weighted, summed squared, over all three channels
+        public double Red, Green, Blue;       // the mean of its pixels
+        public double Deviation;              // of its pixels from that, summed squared, over all three channels
         public int Axis;                      // the channel with the most of it
     }
 
-    /// <summary>Rewrites opaque RGBA <paramref name="pixels"/> in place, to at most <see cref="MaxColors"/> colours in every strip
-    /// of <paramref name="stripHeight"/> rows, counted from the top.</summary>
-    public static void Reduce(byte[] pixels, int width, int height, int stripHeight)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stripHeight);
-        var palettes = new (byte Red, byte Green, byte Blue)[]?[(height + stripHeight - 1) / stripHeight];
-        // The histogram is 10 MB and a strip touches little of it, so each worker keeps one and clears only what it used.
-        Parallel.For(0, palettes.Length, static () => new Bin[BinCount], (strip, _, histogram) =>
-        {
-            var first = strip * stripHeight;
-            var rows = pixels.AsSpan(first * width * 4, Math.Min(stripHeight, height - first) * width * 4);
-            palettes[strip] = FewColors(rows) ? null : BuildPalette(rows, histogram);
-            return histogram;
-        }, static _ => { });
+    // 1 + the bin's place in _bins, 0 for a colour not seen. All zero between strips.
+    private readonly int[] _placeOf = Cleared(ArrayPool<int>.Shared.Rent(BinCount));
+    private readonly byte[] _nearest = ArrayPool<byte>.Shared.Rent(BinCount);
+    private Bin[] _bins = ArrayPool<Bin>.Shared.Rent(4096);
 
-        Dither(pixels, width, height, stripHeight, palettes);
+    private readonly Dictionary<uint, byte> _exact = new(MaxColors + 1);
+    private readonly Vector128<float>[] _shown = new Vector128<float>[MaxColors];
+    private readonly float[] _reds = new float[MaxColors + 1], _greens = new float[MaxColors + 1], _blues = new float[MaxColors + 1];
+    private Vector128<float>[] _row = [], _below = [];
+
+    private static int[] Cleared(int[] table)
+    {
+        Array.Clear(table);
+        return table;
     }
 
-    private static bool FewColors(ReadOnlySpan<byte> pixels)
+    public void Dispose()
     {
-        var seen = new HashSet<int>(MaxColors + 1);
-        var last = -1;
-        foreach (var pixel in MemoryMarshal.Cast<byte, int>(pixels))
+        ArrayPool<int>.Shared.Return(_placeOf);
+        ArrayPool<byte>.Shared.Return(_nearest);
+        ArrayPool<Bin>.Shared.Return(_bins);
+    }
+
+    /// <summary>
+    /// Gives each pixel of an RGBA <paramref name="strip"/> its place in <paramref name="palette"/>, or
+    /// <see cref="SixelEncoder.TransparentIndex"/> where its alpha is 0. Returns the size of the palette, 0 when nothing is painted.
+    /// </summary>
+    /// <param name="index">Room for the strip's pixels.</param>
+    /// <param name="palette">Room for <see cref="MaxColors"/> colours, as <see cref="SixelEncoder"/> packs them.</param>
+    public int Map(ReadOnlySpan<byte> strip, int width, Span<byte> index, Span<int> palette)
+    {
+        if (TryKeep(strip, index, palette, out var size)) return size;
+
+        size = BuildPalette(strip, palette);
+        Dither(strip, width, index, palette[..size]);
+        return size;
+    }
+
+    /// <summary>Takes the strip's colours as they are, when they fit. Each is moved to the nearest percentage, no further.</summary>
+    private bool TryKeep(ReadOnlySpan<byte> strip, Span<byte> index, Span<int> palette, out int size)
+    {
+        _exact.Clear();
+        var pixels = MemoryMarshal.Cast<byte, uint>(strip);
+        var last = 0u;
+        var at = SixelEncoder.TransparentIndex;
+        for (var i = 0; i < pixels.Length; i++)
         {
-            if (pixel == last) continue;
-            last = pixel;
-            if (seen.Add(pixel) && seen.Count > MaxColors) return false;
+            if (pixels[i] != last || i == 0)
+            {
+                last = pixels[i];
+                var (red, green, blue, alpha) = (strip[i * 4], strip[i * 4 + 1], strip[i * 4 + 2], strip[i * 4 + 3]);
+                if (alpha == 0)
+                {
+                    at = SixelEncoder.TransparentIndex;
+                }
+                else
+                {
+                    var colour = (uint)Pack(red, green, blue);
+                    if (!_exact.TryGetValue(colour, out at))
+                    {
+                        if (_exact.Count == MaxColors)
+                        {
+                            size = 0;
+                            return false;
+                        }
+
+                        at = (byte)_exact.Count;
+                        palette[at] = Pack(OnPercent(red), OnPercent(green), OnPercent(blue));
+                        _exact.Add(colour, at);
+                    }
+                }
+            }
+
+            index[i] = at;
         }
 
+        size = _exact.Count;
         return true;
     }
+
+    private static int Pack(byte red, byte green, byte blue) => red << 16 | green << 8 | blue;
 
     private static int BinOf(int red, int green, int blue)
         => (red >> BinShift) << (2 * BinBits) | (green >> BinShift) << BinBits | blue >> BinShift;
 
-    /// <param name="histogram">All zero, and all zero again afterwards.</param>
-    private static (byte Red, byte Green, byte Blue)[] BuildPalette(ReadOnlySpan<byte> pixels, Bin[] histogram)
+    private int BuildPalette(ReadOnlySpan<byte> strip, Span<int> palette)
     {
-        var used = new List<int>();
-        for (var i = 0; i < pixels.Length; i += 4)
+        var count = 0;
+        for (var i = 0; i < strip.Length; i += 4)
         {
-            var at = BinOf(pixels[i], pixels[i + 1], pixels[i + 2]);
-            ref var bin = ref histogram[at];
-            if (bin.Count++ == 0) used.Add(at);
-            bin.Red += pixels[i];
-            bin.Green += pixels[i + 1];
-            bin.Blue += pixels[i + 2];
+            if (strip[i + 3] == 0) continue;
+            ref var place = ref _placeOf[BinOf(strip[i], strip[i + 1], strip[i + 2])];
+            if (place == 0)
+            {
+                if (count == _bins.Length) Grow();
+                _bins[count] = default;
+                place = ++count;
+            }
+
+            ref var bin = ref _bins[place - 1];
+            bin.Count++;
+            bin.Red += strip[i];
+            bin.Green += strip[i + 1];
+            bin.Blue += strip[i + 2];
         }
 
-        var bins = new Bin[used.Count];
-        for (var i = 0; i < bins.Length; i++)
+        var bins = _bins.AsSpan(0, count);
+        foreach (ref var bin in bins)
         {
-            bins[i] = histogram[used[i]];
-            histogram[used[i]] = default;
-            ref var bin = ref bins[i];
             (bin.Red, bin.Green, bin.Blue) = (bin.Red / bin.Count, bin.Green / bin.Count, bin.Blue / bin.Count);
-            // Not the count itself: a background of a million pixels would take most of the slots for shades the dither
-            // makes anyway, and leave a star of fifty pixels without its colour, which no mix of the others can make.
-            bin.Weight = Math.Sqrt(bin.Count);
+            // The mean of a bin's colours lies in the bin, so this finds its entry again.
+            _placeOf[BinOf((int)bin.Red, (int)bin.Green, (int)bin.Blue)] = 0;
         }
 
         var boxes = new List<Box>(MaxColors) { Measure(bins, 0, bins.Length) };
@@ -129,43 +183,56 @@ internal static class SixelQuantizer
             boxes.Add(Measure(bins, cut, box.Start + box.Length - cut));
         }
 
-        var palette = new HashSet<(byte, byte, byte)>(boxes.Count);
-        foreach (var box in boxes) palette.Add((OnPercent(box.Red), OnPercent(box.Green), OnPercent(box.Blue)));
-        return [.. palette];
+        _exact.Clear();
+        foreach (var box in boxes)
+        {
+            var colour = Pack(OnPercent(box.Red), OnPercent(box.Green), OnPercent(box.Blue));
+            if (_exact.TryAdd((uint)colour, 0)) palette[_exact.Count - 1] = colour;
+        }
+
+        return _exact.Count;
+    }
+
+    private void Grow()
+    {
+        var larger = ArrayPool<Bin>.Shared.Rent(_bins.Length * 2);
+        _bins.CopyTo(larger, 0);
+        ArrayPool<Bin>.Shared.Return(_bins);
+        _bins = larger;
     }
 
     private static double Channel(in Bin bin, int axis) => axis switch { 0 => bin.Red, 1 => bin.Green, _ => bin.Blue };
 
-    private static Box Measure(Bin[] bins, int start, int length)
+    private static Box Measure(ReadOnlySpan<Bin> bins, int start, int length)
     {
         var box = new Box(start, length);
-        double weight = 0, red = 0, green = 0, blue = 0;
-        foreach (ref readonly var bin in bins.AsSpan(start, length))
+        double count = 0, red = 0, green = 0, blue = 0;
+        foreach (ref readonly var bin in bins.Slice(start, length))
         {
-            weight += bin.Weight;
-            red += bin.Red * bin.Weight;
-            green += bin.Green * bin.Weight;
-            blue += bin.Blue * bin.Weight;
+            count += bin.Count;
+            red += bin.Red * bin.Count;
+            green += bin.Green * bin.Count;
+            blue += bin.Blue * bin.Count;
         }
 
-        (box.Red, box.Green, box.Blue) = (red / weight, green / weight, blue / weight);
-        Span<double> deviation = stackalloc double[3];
-        foreach (ref readonly var bin in bins.AsSpan(start, length))
+        (box.Red, box.Green, box.Blue) = (red / count, green / count, blue / count);
+        double deviationRed = 0, deviationGreen = 0, deviationBlue = 0;
+        foreach (ref readonly var bin in bins.Slice(start, length))
         {
             var (r, g, b) = (bin.Red - box.Red, bin.Green - box.Green, bin.Blue - box.Blue);
-            deviation[0] += r * r * bin.Weight;
-            deviation[1] += g * g * bin.Weight;
-            deviation[2] += b * b * bin.Weight;
+            deviationRed += r * r * bin.Count;
+            deviationGreen += g * g * bin.Count;
+            deviationBlue += b * b * bin.Count;
         }
 
-        box.Deviation = deviation[0] + deviation[1] + deviation[2];
-        box.Axis = deviation[0] >= deviation[1] && deviation[0] >= deviation[2] ? 0 : deviation[1] >= deviation[2] ? 1 : 2;
+        box.Deviation = deviationRed + deviationGreen + deviationBlue;
+        box.Axis = deviationRed >= deviationGreen && deviationRed >= deviationBlue ? 0 : deviationGreen >= deviationBlue ? 1 : 2;
         return box;
     }
 
     /// <summary>Moves the box's bins at or under its mean, on its widest channel, to the front; returns where the rest start.
     /// Both sides get at least one bin, since the channel varies there.</summary>
-    private static int Split(Bin[] bins, Box box)
+    private static int Split(Span<Bin> bins, Box box)
     {
         var mean = box.Axis switch { 0 => box.Red, 1 => box.Green, _ => box.Blue };
         var end = box.Start + box.Length;
@@ -191,86 +258,94 @@ internal static class SixelQuantizer
     /// <summary>What a terminal shows for a value <see cref="OnPercent"/> gave.</summary>
     internal static float Shown(byte value) => value * 100 / 255 * 2.55f;
 
-    private static void Dither(byte[] pixels, int width, int height, int stripHeight, (byte Red, byte Green, byte Blue)[]?[] palettes)
+    private void Dither(ReadOnlySpan<byte> strip, int width, Span<byte> index, ReadOnlySpan<int> palette)
     {
-        (byte Red, byte Green, byte Blue)[]? palette = null;
-        (float Red, float Green, float Blue)[] shown = [];
-        var nearest = new short[BinCount];
+        for (var i = 0; i < palette.Length; i++)
+        {
+            (_reds[i], _greens[i], _blues[i]) = (Shown((byte)(palette[i] >> 16)), Shown((byte)(palette[i] >> 8)), Shown((byte)palette[i]));
+            _shown[i] = Vector128.Create(_reds[i], _greens[i], _blues[i], 0);
+        }
+
+        _nearest.AsSpan(0, BinCount).Fill(NotLookedUp);
 
         // One pixel of margin on each side, so the spread needs no edge test.
-        var row = new float[(width + 2) * 3];
-        var below = new float[(width + 2) * 3];
-        for (var y = 0; y < height; y++)
+        if (_row.Length < width + 2) (_row, _below) = (new Vector128<float>[width + 2], new Vector128<float>[width + 2]);
+        Array.Clear(_row);
+        Array.Clear(_below);
+
+        var most = Vector128.Create(255f);
+        for (var y = 0; y * width * 4 < strip.Length; y++)
         {
-            if (y % stripHeight == 0 && (palette = palettes[y / stripHeight]) is not null)
-            {
-                shown = Array.ConvertAll(palette, static c => (Shown(c.Red), Shown(c.Green), Shown(c.Blue)));
-                Array.Fill(nearest, (short)-1);
-            }
-
-            if (palette is null)
-            {
-                // A strip that is kept as it is takes no spread and leaves none.
-                Array.Clear(row);
-                continue;
-            }
-
+            var pixels = strip.Slice(y * width * 4, width * 4);
+            var into = index.Slice(y * width, width);
             // Every other row runs backwards: always in one direction the spread draws diagonal worms in flat areas.
             var step = (y & 1) == 0 ? 1 : -1;
             var x = step > 0 ? 0 : width - 1;
+            // What the pixel just done hands to the next one in the row, and to the three below it once they are complete.
+            var ahead = Vector128<float>.Zero;
             for (var n = 0; n < width; n++, x += step)
             {
-                var at = (y * width + x) * 4;
-                var e = (x + 1) * 3;
-                var red = Math.Clamp(pixels[at] + row[e], 0, 255);
-                var green = Math.Clamp(pixels[at + 1] + row[e + 1], 0, 255);
-                var blue = Math.Clamp(pixels[at + 2] + row[e + 2], 0, 255);
+                var pixel = pixels.Slice(x * 4, 4);
+                if (pixel[3] == 0)
+                {
+                    // Nothing is painted here, so nothing is owed either.
+                    into[x] = SixelEncoder.TransparentIndex;
+                    ahead = Vector128<float>.Zero;
+                    continue;
+                }
 
-                ref var found = ref nearest[BinOf((int)red, (int)green, (int)blue)];
-                if (found < 0) found = (short)Nearest(shown, (int)red, (int)green, (int)blue);
-                var c = palette[found];
-                (pixels[at], pixels[at + 1], pixels[at + 2]) = (c.Red, c.Green, c.Blue);
+                var wanted = Vector128.Create(pixel[0], pixel[1], pixel[2], 0f) + _row[x + 1] + ahead;
+                wanted = Vector128.Min(Vector128.Max(wanted, Vector128<float>.Zero), most);
+                var level = Vector128.ConvertToInt32(wanted);
+                var (red, green, blue) = (level.GetElement(0), level.GetElement(1), level.GetElement(2));
+                ref var found = ref _nearest[BinOf(red, green, blue)];
+                if (found == NotLookedUp) found = (byte)NearestToBin(red, green, blue, palette.Length);
+                into[x] = found;
 
-                var s = shown[found];
-                Spread(row, below, e, step * 3, red - s.Red, green - s.Green, blue - s.Blue);
+                var off = wanted - _shown[found];
+                ahead = off * (7f / 16);
+                _below[x + 1 - step] += off * (3f / 16);
+                _below[x + 1] += off * (5f / 16);
+                _below[x + 1 + step] += off * (1f / 16);
             }
 
-            (row, below) = (below, row);
-            Array.Clear(below);
-        }
-    }
-
-    private static void Spread(float[] row, float[] below, int at, int step, float red, float green, float blue)
-    {
-        Add(row, at + step, 7f / 16);
-        Add(below, at - step, 3f / 16);
-        Add(below, at, 5f / 16);
-        Add(below, at + step, 1f / 16);
-
-        void Add(float[] line, int to, float share)
-        {
-            line[to] += red * share;
-            line[to + 1] += green * share;
-            line[to + 2] += blue * share;
+            (_row, _below) = (_below, _row);
+            Array.Clear(_below);
         }
     }
 
     /// <summary>The palette colour nearest the middle of the bin (<paramref name="red"/>, ...) falls in.</summary>
-    private static int Nearest((float Red, float Green, float Blue)[] shown, int red, int green, int blue)
+    private int NearestToBin(int red, int green, int blue, int colours)
     {
         const float half = (1 << BinShift) / 2f - 0.5f;
-        var (r, g, b) = ((red >> BinShift << BinShift) + half, (green >> BinShift << BinShift) + half, (blue >> BinShift << BinShift) + half);
-        var best = 0;
-        var bestDistance = float.MaxValue;
-        for (var i = 0; i < shown.Length; i++)
+        return Nearest(_reds, _greens, _blues, colours, (red >> BinShift << BinShift) + half, (green >> BinShift << BinShift) + half,
+            (blue >> BinShift << BinShift) + half);
+    }
+
+    /// <summary>The place of the colour nearest to (<paramref name="red"/>, ...), the first of them where several are equally near.</summary>
+    /// <param name="reds">At least <paramref name="colours"/> rounded up to a multiple of four; what is past them is ignored.</param>
+    internal static int Nearest(float[] reds, float[] greens, float[] blues, int colours, float red, float green, float blue)
+    {
+        var (r, g, b) = (Vector128.Create(red), Vector128.Create(green), Vector128.Create(blue));
+        var nearest = Vector128.Create(float.MaxValue);
+        var places = Vector128<int>.Zero;
+        var place = Vector128.Create(0, 1, 2, 3);
+        for (var i = 0; i < colours; i += 4, place += Vector128.Create(4))
         {
-            var (dr, dg, db) = (shown[i].Red - r, shown[i].Green - g, shown[i].Blue - b);
+            var (dr, dg, db) = (Vector128.Create(reds, i) - r, Vector128.Create(greens, i) - g, Vector128.Create(blues, i) - b);
             var distance = dr * dr + dg * dg + db * db;
-            if (distance >= bestDistance) continue;
-            best = i;
-            bestDistance = distance;
+            var isNearer = Vector128.LessThan(distance, nearest).AsInt32() & Vector128.LessThan(place, Vector128.Create(colours));
+            nearest = Vector128.ConditionalSelect(isNearer.AsSingle(), distance, nearest);
+            places = Vector128.ConditionalSelect(isNearer, place, places);
         }
 
-        return best;
+        var best = 0;
+        for (var lane = 1; lane < 4; lane++)
+        {
+            var (distance, shortest) = (nearest.GetElement(lane), nearest.GetElement(best));
+            if (distance < shortest || distance == shortest && places.GetElement(lane) < places.GetElement(best)) best = lane;
+        }
+
+        return places.GetElement(best);
     }
 }

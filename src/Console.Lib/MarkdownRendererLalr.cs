@@ -625,13 +625,19 @@ public static partial class MarkdownRenderer
             if (dstW != srcW || dstH != srcH)
                 rgba = Downscale(rgba, srcW, srcH, dstW, dstH);
 
+            if (images.Mode == BoxRenderMode.Sixel)
+            {
+                // One entry for each row of cells, as the other two encodings give, and in far more than 255 colours.
+                result.AddRange(SixelStrips.Encode(rgba, dstW, dstH, Math.Max(1, images.CellPixelHeight)));
+                return true;
+            }
+
             using var sw = new StringWriter();
             BoxRenderer.EncodeImage(rgba, dstW, dstH, images.Mode, sw);
 
             // StringWriter.WriteLine emits the platform newline (\r\n on
             // Windows), so trim the stray \r each split line would otherwise
-            // keep — it inflates visible width and, for Sixel, would surface
-            // the leading blank line as a lone-\r entry.
+            // keep: it inflates visible width.
             var any = false;
             foreach (var raw in sw.ToString().Split('\n'))
             {

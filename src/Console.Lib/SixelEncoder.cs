@@ -48,14 +48,14 @@ public static class SixelEncoder
     /// 255 (not 256) so we can reserve <see cref="TransparentIndex"/> as
     /// the "do not paint this pixel" sentinel when encoding RGBA buffers.
     /// </summary>
-    private const int MaxColors = 255;
+    internal const int MaxColors = 255;
 
     /// <summary>
     /// indexMap sentinel for "this pixel is transparent — skip it entirely
     /// when building sixel rows". Picked so it doesn't overlap any valid
     /// palette index (0..MaxColors-1 = 0..254).
     /// </summary>
-    private const byte TransparentIndex = 0xFF;
+    internal const byte TransparentIndex = 0xFF;
 
     /// <summary>
     /// Writes a vertical slice of the image as a Sixel stream,
@@ -143,6 +143,29 @@ public static class SixelEncoder
         finally
         {
             writer.ReturnBuffer();
+        }
+    }
+
+    /// <summary>
+    /// A stream from pixels that already have their place in a palette, as a string: what <see cref="SixelStrips"/> has, so the
+    /// colours are not looked up again here.
+    /// </summary>
+    internal static string EncodeIndexedToString(byte[] indexMap, int[] palette, int paletteSize, int width, int height)
+    {
+        var sixelGrid = ArrayPool<byte>.Shared.Rent(Math.Max(1, paletteSize * width));
+        var writer = new BufferedWriter(null, ArrayPool<byte>.Shared.Rent(65_536));
+        try
+        {
+            WriteHeader(ref writer, width, height);
+            WritePalette(ref writer, palette, paletteSize);
+            WriteSixelData(ref writer, indexMap, sixelGrid, width, height, paletteSize);
+            WriteTerminator(ref writer);
+            return Encoding.ASCII.GetString(writer.Written);
+        }
+        finally
+        {
+            writer.ReturnBuffer();
+            ArrayPool<byte>.Shared.Return(sixelGrid);
         }
     }
 

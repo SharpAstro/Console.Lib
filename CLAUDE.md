@@ -16,7 +16,13 @@ bundles STIX Two Math (`src/MdCat/Fonts/`) so display math renders without syste
 
 **imgcat** (`src/ImgCat`) is its sibling for images: prints them, or shows them in a viewer (`--view`, or `--pane` in a Windows
 Terminal split). A .NET tool only (`SharpAstro.Imgcat`), packed by its own step in `dotnet.yml`, version melded likewise. It uses
-two internals of the library, `ImageResampler` and `SixelQuantizer`. See `src/ImgCat/README.md`.
+one internal of the library, `ImageResampler`, and draws with `SixelStrips`. See `src/ImgCat/README.md`.
+
+**Two ways to sixel.** `SixelEncoder` is for drawn surfaces (math, boards, TUI pixels): one image, exact while it has at most 255
+colours, else the 255 most frequent, with reserved colours and partial encodes. `SixelStrips` is for pictures: one image for
+each row of cells, each with a palette of its own (`SixelQuantizer`) and dithered. Its tests read the sixel back
+(`SixelReader`) and compare colours; neither `SixelStrips` nor `SixelQuantizer` uses a DIR.Lib type, so they can move to Codecs
+should a palette PNG or GIF writer want them.
 
 ## Versioning
 

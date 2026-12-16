@@ -9,6 +9,25 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 6.4
+
+**New: `SixelStrips.Encode`**, a picture as sixel in close to true colour. It returns one sixel image for each row of terminal
+cells, each with 255 colours of its own, and dithers the rest. It is what imgcat 6.2 did for itself, now public.
+
+**Photographs in Markdown keep their colours** (mdcat, `MarkdownRenderer`, `MarkdownWidget`). They went through `SixelEncoder`,
+which keeps the 255 most frequent colours: a star field came out with no stars in it. They go through `SixelStrips` now.
+`RenderLines` therefore returns **one line for each row of cells** of a Sixel image, as it always did for sextants and half
+blocks, where it used to return one line for the whole image. Code that counted on the single line has to change; code that
+prints the lines does not. Display math is as it was, byte for byte.
+
+`MarkdownWidget` shows a Sixel image whole, scrolls and clips it by rows, and clears what stood beside it. The lines after an
+image used to be drawn over all but its first row. Under `EnableCellBuffer` a Sixel image written as text is still not shown,
+since a cell cannot hold one, but its data no longer lands in the cells as text.
+
+The strips are worked out side by side, from tables that are rented: 12 ms for a 1800x780 view of a star field on 16 cores
+and 40 ms on one, where imgcat 6.2 took over 100, and 7 MB allocated, most of it the result, where that took 159. That is a
+redraw in the viewer; printing one picture from a fresh start takes as long as before, since most of that is not encoding.
+
 ## 6.3
 
 Closes #144. Pins DIR.Lib 12.2 (a floor: the renderer reads `MdLink.IsAutolink`).

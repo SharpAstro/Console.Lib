@@ -61,9 +61,8 @@ public class MarkdownWidget(ITerminalViewport viewport) : Widget(viewport)
     /// <c>null</c> (default) every Markdown image renders as its alt text; when
     /// set, an image alone on its own line is rasterized. Hosts typically build
     /// this from <see cref="ITerminalViewport.CellSize"/> for the pixel
-    /// dimensions and a resolver that loads local files. The same Sixel caveat
-    /// as <see cref="MathMode"/> applies — a rasterized image extends across
-    /// multiple cell rows, so size the widget so following lines sit below it.
+    /// dimensions and a resolver that loads local files. In every mode an image
+    /// is one line for each row of cells, so it scrolls and clips like text.
     /// Setting this invalidates the line cache.
     /// </summary>
     public MarkdownImageOptions? Images
@@ -130,6 +129,16 @@ public class MarkdownWidget(ITerminalViewport viewport) : Widget(viewport)
             if (lineIdx >= 0 && lineIdx < lines.Count)
             {
                 var line = lines[lineIdx];
+                if (line.Contains("\eP", StringComparison.Ordinal))
+                {
+                    // The row is cleared before a Sixel image and not after it: what stood beside the picture has to go,
+                    // but the image leaves the cursor at its own left edge, so blanks written then would cover it.
+                    Viewport.Write(new string(' ', width));
+                    if (!TrySetCursorPosition(Viewport, 0, row)) return;
+                    Viewport.Write(line);
+                    continue;
+                }
+
                 var visLen = MarkdownRenderer.VisibleLength(line);
                 Viewport.Write(visLen >= width ? line : $"{line}{new string(' ', width - visLen)}");
             }

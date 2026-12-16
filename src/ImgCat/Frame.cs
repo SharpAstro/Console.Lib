@@ -33,17 +33,7 @@ internal sealed class Frame(VirtualTerminal terminal, int columns, int rows)
         var next = column > 0 ? $"\r\n\e[{column}C" : "\r\n";
         if (_sixel)
         {
-            // An image for each row of cells, since each has 255 colours of its own (SixelQuantizer).
-            SixelQuantizer.Reduce(pixels, place.Width, place.Height, Cell.Height);
-            var strip = new byte[place.Width * Cell.Height * 4];
-            for (var top = 0; top < place.Height; top += Cell.Height)
-            {
-                var height = Math.Min(Cell.Height, place.Height - top);
-                Buffer.BlockCopy(pixels, top * place.Width * 4, strip, 0, place.Width * height * 4);
-                if (top > 0) output.Write(next);
-                output.Write(SixelEncoder.EncodeToString(strip, place.Width, height, channels: 4));
-            }
-
+            output.Write(string.Join(next, SixelStrips.Encode(pixels, place.Width, place.Height, Cell.Height)));
             return;
         }
 
