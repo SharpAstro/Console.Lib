@@ -9,6 +9,16 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 7.1
+
+CellMeter, background track, TrueColor: a label or marker cell on the fill's edge (cell whole, rest above 0, track and fill both stated) takes the track mixed toward the fill by the eighths covered (`RGBAColor32.Mix(track, fill, rest / 8f)`) as its background, one rule for both. A label's ink is judged on that mix (4.5:1); a marker keeps the caller's colour at 3:1 on it, else the more contrasting of black and white.
+
+Why: the glyph there takes the place of the eighth block, so the colour has to carry the edge. The owner saw 22 % and 12 % drawn as two cells and one.
+
+Unchanged, byte for byte: Sgr16 (a mix is none of the 16 slots and would be snapped, so the half rule stays), None, the Shade track, and every cell off the edge.
+
+First consumer: sebgod/claude-statusline, which pins 6.1.3691 and so crosses 7.0's break to take it.
+
 ## 7.0
 
 **Console.Lib takes SharpAstro.DIR 14.0, and the raster types come from SharpAstro.Raster.** Breaking: `RgbaImage`, `RGBAColor32` and

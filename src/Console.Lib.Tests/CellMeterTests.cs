@@ -146,14 +146,24 @@ public class CellMeterTests
     }
 
     [Fact]
-    public void MarkerSharingTheEdgeCell_UsesTheHalfRule()
+    public void MarkerSharingTheEdgeCell_UnderSgr16_UsesTheHalfRule()
     {
+        // Sgr16 keeps the half rule (a mix is none of the 16 slots); TrueColor mixes, see CellMeterEdgeMixTests.
+        var fill = SgrColorExtensions.NearestSgrColor(FillC).ToRgba();
+        var track = SgrColorExtensions.NearestSgrColor(TrackC).ToRgba();
         // 4 cells, 0.375 -> 12 eighths: 1 whole cell + 4/8 in cell 1; marker in cell 1: half covered -> fill bg.
-        var c = Paint(4, 0.375, 0.3).BackAt(1, 0);
+        var c = Paint(4, 0.375, 0.3, ColorMode.Sgr16).BackAt(1, 0);
         c.Glyph.ShouldBe('┃');
-        c.Style.Background.ShouldBe(FillC);
+        c.Style.Background.ShouldBe(fill);
         // 0.34375 -> 11 eighths: 3/8 covered -> track bg.
-        Paint(4, 0.34375, 0.3).BackAt(1, 0).Style.Background.ShouldBe(TrackC);
+        Paint(4, 0.34375, 0.3, ColorMode.Sgr16).BackAt(1, 0).Style.Background.ShouldBe(track);
+    }
+
+    [Fact]
+    public void MarkerSharingTheEdgeCell_UnderTrueColor_TakesTheMix()
+    {
+        Paint(4, 0.375, 0.3).BackAt(1, 0).Style.Background.ShouldBe(RGBAColor32.Mix(TrackC, FillC, 0.5f));
+        Paint(4, 0.34375, 0.3).BackAt(1, 0).Style.Background.ShouldBe(RGBAColor32.Mix(TrackC, FillC, 3 / 8f));
     }
 
     [Fact]

@@ -56,4 +56,130 @@ public class CellMeterEdgeMixTests
             Assert.Fail($"Sgr16 and None edge cells no longer match the strings recorded at c75b377; today's are in {actualPath}");
         }
     }
+
+    // ----- TrueColor: the edge cell takes the mix (#154) -----
+
+    private sealed record Pair(string Name, RGBAColor32 Fill, RGBAColor32 Track, RGBAColor32 Marker, RGBAColor32 Ink);
+
+    private static readonly Pair Dark = new("dark", Rgb(0xd9, 0x77, 0x57), Rgb(0x3a, 0x3a, 0x4c), Rgb(0xff, 0xff, 0xff), Rgb(0xf2, 0xf2, 0xf2));
+    private static readonly Pair Light = new("light", Rgb(0xc4, 0x50, 0x2f), Rgb(0xdc, 0xdc, 0xe4), Rgb(0x1a, 0x1a, 0x1a), Rgb(0x1a, 0x1a, 0x1a));
+
+    public static TheoryData<string> Pairs() => new() { "dark", "light" };
+
+    private static Pair PairNamed(string name) => name == "dark" ? Dark : Light;
+
+    private static CellBuffer PaintTrue(Pair p, double fraction, double? marker, string? label,
+        VtStyle? track = null, CellMeterTrack form = CellMeterTrack.Background)
+    {
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(10, 1);
+        var viewport = new CellBufferViewport(buffer, 10, 1, ColorMode.TrueColor);
+        CellMeter.Paint(viewport, new Rect<int>(0, 0, 10, 1), fraction, marker, new VtStyle(p.Fill, p.Track),
+            track ?? new VtStyle(p.Track, p.Track), new VtStyle(p.Marker, p.Track), label, new VtStyle(p.Ink, default), form);
+        return buffer;
+    }
+
+    private static double Ratio(RGBAColor32 a, RGBAColor32 b) => RGBAColor32.ContrastRatio(a, b);
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void ALabelCellOnTheEdge_TakesTheMix_AtFourAndAHalfToOne(string name)
+    {
+        var p = PairNamed(name);
+        for (var rest = 1; rest < 8; rest++)
+        {
+            var b = PaintTrue(p, (8 + rest) / 80.0, null, "13%");
+            var edge = b.BackAt(1, 0);
+            edge.Glyph.ShouldBe('3');
+            edge.Style.Background.ShouldBe(RGBAColor32.Mix(p.Track, p.Fill, rest / 8f), $"{name} rest {rest}");
+            Ratio(edge.Style.Foreground, edge.Style.Background).ShouldBeGreaterThanOrEqualTo(4.5, $"{name} rest {rest} ink");
+
+            b.BackAt(0, 0).Style.Background.ShouldBe(p.Fill);
+            b.BackAt(0, 0).Glyph.ShouldBe('1');
+            b.BackAt(2, 0).Style.Background.ShouldBe(p.Track);
+            b.BackAt(2, 0).Glyph.ShouldBe('%');
+            for (var x = 3; x < 10; x++)
+            {
+                b.BackAt(x, 0).Glyph.ShouldBe(' ');
+                b.BackAt(x, 0).Style.Background.ShouldBe(p.Track);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void AMarkerCellOnTheEdge_TakesTheMix_KeepsTheCallersColourAtThreeToOne(string name)
+    {
+        var p = PairNamed(name);
+        for (var rest = 1; rest < 8; rest++)
+        {
+            var b = PaintTrue(p, (8 + rest) / 80.0, 0.15, null);
+            var edge = b.BackAt(1, 0);
+            var mix = RGBAColor32.Mix(p.Track, p.Fill, rest / 8f);
+            edge.Glyph.ShouldBe('\u2503');
+            edge.Style.Background.ShouldBe(mix, $"{name} rest {rest}");
+            if (Ratio(p.Marker, mix) >= 3.0)
+            {
+                edge.Style.Foreground.ShouldBe(p.Marker, $"{name} rest {rest}: the caller's colour clears 3:1");
+            }
+            else
+            {
+                var black = Rgb(0, 0, 0);
+                var white = Rgb(0xff, 0xff, 0xff);
+                edge.Style.Foreground.ShouldBe(Ratio(black, mix) >= Ratio(white, mix) ? black : white, $"{name} rest {rest}: the better of black and white");
+            }
+
+            Ratio(edge.Style.Foreground, mix).ShouldBeGreaterThanOrEqualTo(3.0, $"{name} rest {rest} ink");
+
+            var whole = b.BackAt(0, 0);
+            whole.Glyph.ShouldBe('\u2588');
+            whole.Style.Foreground.ShouldBe(p.Fill);
+            whole.Style.Background.ShouldBe(p.Track);
+            for (var x = 2; x < 10; x++)
+            {
+                b.BackAt(x, 0).Glyph.ShouldBe(' ');
+                b.BackAt(x, 0).Style.Background.ShouldBe(p.Track);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void RestZero_IsTheWholeCellRule_NoMix(string name)
+    {
+        var p = PairNamed(name);
+        var b = PaintTrue(p, 8 / 80.0, 0.15, null);
+        b.BackAt(1, 0).Style.Background.ShouldBe(p.Track);
+        var l = PaintTrue(p, 8 / 80.0, null, "13%");
+        l.BackAt(1, 0).Style.Background.ShouldBe(p.Track);
+        l.BackAt(0, 0).Style.Background.ShouldBe(p.Fill);
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void AnUnstatedTrack_KeepsTheHalfRule(string name)
+    {
+        var p = PairNamed(name);
+        var bare = new VtStyle(default(RGBAColor32), default(RGBAColor32));
+        var low = PaintTrue(p, (8 + 2) / 80.0, null, "13%", bare);
+        low.BackAt(1, 0).Style.Background.Alpha.ShouldBe((byte)0);
+        var high = PaintTrue(p, (8 + 6) / 80.0, null, "13%", bare);
+        high.BackAt(1, 0).Style.Background.ShouldBe(p.Fill);
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void TheShadeTrack_NeverMixes(string name)
+    {
+        var p = PairNamed(name);
+        for (var q = 1; q < 4; q++)
+        {
+            var b = PaintTrue(p, (4 + q) / 40.0, null, "13%", new VtStyle(p.Fill, p.Fill), CellMeterTrack.Shade);
+            for (var x = 0; x < 10; x++)
+            {
+                var bg = b.BackAt(x, 0).Style.Background;
+                (bg.Alpha == 0 || bg.Equals(p.Fill)).ShouldBeTrue($"{name} quarter {q} cell {x}");
+            }
+        }
+    }
 }

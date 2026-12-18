@@ -68,10 +68,14 @@ public class CellMeterLabelTests
     [Fact]
     public void Straddling_EachCellKeepsWhatLiesUnderIt_AndItsInkChangesAtTheEdge()
     {
-        // 0.15 of 10 cells = 12 eighths: cell 0 whole, cell 1 half covered (fill, by the marker's rule), cell 2 track.
+        // 0.15 of 10 cells = 12 eighths: cell 0 whole, cell 1 half covered (the track mixed halfway to the fill, 7.1), cell 2 track.
         var b = Paint(10, 0.15, null, "15%");
         ShouldBeLabel(b, 0, '1', InkC, FillC);
-        ShouldBeLabel(b, 1, '5', InkC, FillC);
+        var mix = RGBAColor32.Mix(TrackC, FillC, 0.5f);
+        var edge = b.BackAt(1, 0);
+        edge.Glyph.ShouldBe('5');
+        edge.Style.Background.ShouldBe(mix);
+        ((double)RGBAColor32.ContrastRatio(edge.Style.Foreground, mix)).ShouldBeGreaterThanOrEqualTo(4.5);
         ShouldBeLabel(b, 2, '%', WhiteC, TrackC);
         b.BackAt(3, 0).Glyph.ShouldBe(' ');
     }
