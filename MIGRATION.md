@@ -1,5 +1,18 @@
 # Migration notes
 
+## 7.0 the raster types are SharpAstro.Raster's
+
+Take `SharpAstro.Console` 7.0 (and `.Debug`, `.Inspector`, `SharpAstro.Mdcat`, `SharpAstro.Imgcat`) together with `SharpAstro.DIR` 14.0,
+never a 6.x beside DIR.Lib 13 or 14: the types it takes moved assembly and namespace, so the 6.x binary does not load.
+
+1. Move every SharpAstro codec package to 4.x together (`SharpAstro.Raster`, `.Svg`, `.Png`, `.Vector`, `SharpAstro.Codecs` and the rest),
+   Fonts to 3.0. A 3.x Raster beside Codecs.Abstractions 4.x is CS0433 (`RGBAColor32` twice).
+2. Add `<Using Include="SharpAstro.Raster" />` to the project (or `using SharpAstro.Raster;` per file) wherever `RGBAColor32`, `RgbaImage`
+   or `ContentTransform` is named, for example a `MarkdownTheme` or `VtStyle` built with `new RGBAColor32(...)`. A recompile finds each place.
+   `DIR.Lib.RGBAColor32` written out in full becomes `RGBAColor32`.
+3. The glyph types and the rest of the move are DIR.Lib's: see the 13.0 and 14.0 sections of
+   [its MIGRATION.md](https://github.com/SharpAstro/DIR.Lib/blob/main/MIGRATION.md).
+
 ## 6.0 the packages are SharpAstro.Console and SharpAstro.Console.*
 
 Only package ids change (SharpAstro/.github#20); the code, the assemblies and the namespaces are 5.54's, so no

@@ -9,6 +9,22 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 7.0
+
+**Console.Lib takes SharpAstro.DIR 14.0, and the raster types come from SharpAstro.Raster.** Breaking: `RgbaImage`, `RGBAColor32` and
+`ContentTransform` are no longer DIR.Lib's. They live in `SharpAstro.Raster` (namespace `SharpAstro.Raster`), which DIR.Lib's package
+brings, and Console.Lib's public API takes and returns them (`VtStyle`, `MarkdownTheme`, `TerminalPalette`, `CellMeter`,
+`CellWireframe`, `SixelRgbaImageRenderer : RgbaImageRenderer`) (#151).
+
+- The `SharpAstro.DIR` and `SharpAstro.DIR.Debug` pins move to 14.0.*. 14.0 is built on Codecs 4.0 and Fonts.Lib 3.0, and carries
+  DIR.Lib#435's text-selection fix. Every SharpAstro codec package is at 4.1.* (`SharpAstro.Codecs` is the one pinned here) and Fonts at
+  3.0.*: a 3.x Raster beside Codecs.Abstractions 4.x defines `RGBAColor32` twice (CS0433).
+- This repo took the types with one project-level `<Using Include="SharpAstro.Raster" />` per project (Console.Lib, its tests, ImgCat,
+  MathPerf) rather than a `using` in each file. Two spellings of `DIR.Lib.RGBAColor32` (`SixelEncoderTests`, `MarkdownRenderer`) became
+  `RGBAColor32`.
+- A Console.Lib 6.x does not load beside DIR.Lib 13 or 14, so pilot, tianwen, LALR.CC and the apps take 7.0 together with DIR.Lib 14.0.
+  See [MIGRATION.md](MIGRATION.md).
+
 ## 6.6
 
 **The left and right triangles and the text cursor are characters every terminal font has.** Of Cascadia Mono, Cascadia Code,
