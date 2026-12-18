@@ -28,6 +28,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- This project is outside src/Directory.Packages.props, so its transitive pins do not reach here:
+         without these, Raster, Svg and Vector resolve at 4.0 beside Codecs and Png at 4.1. -->
+    <PackageReference Include="SharpAstro.Raster" Version="4.1.*" />
+    <PackageReference Include="SharpAstro.Svg" Version="4.1.*" />
+    <PackageReference Include="SharpAstro.Vector" Version="4.1.*" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The corpus MathRenderParityTests pins, so the harness times exactly what the golden covers. -->
     <Compile Include="..\..\src\Console.Lib.Tests\MathCorpus.cs" Link="MathCorpus.cs" />
     <None Include="..\..\src\MdCat\Fonts\STIX2Math.otf" Link="Fonts\STIX2Math.otf" CopyToOutputDirectory="PreserveNewest" />
