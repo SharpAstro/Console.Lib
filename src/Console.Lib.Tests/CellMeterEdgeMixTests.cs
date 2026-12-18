@@ -106,30 +106,33 @@ public class CellMeterEdgeMixTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Pairs))]
-    public void AMarkerCellOnTheEdge_TakesTheMix_KeepsTheCallersColourAtThreeToOne(string name)
+    /// <summary>
+    /// Paints a marker on the edge cell for every rest 1..7 and asserts the cell; returns how many rests took the
+    /// black-or-white fallback because the caller's colour has under 3:1 on the mix.
+    /// </summary>
+    private static int AssertMarkerOnTheEdge(Pair p)
     {
-        var p = PairNamed(name);
+        var fallbacks = 0;
         for (var rest = 1; rest < 8; rest++)
         {
             var b = PaintTrue(p, (8 + rest) / 80.0, 0.15, null);
             var edge = b.BackAt(1, 0);
             var mix = RGBAColor32.Mix(p.Track, p.Fill, rest / 8f);
             edge.Glyph.ShouldBe('\u2503');
-            edge.Style.Background.ShouldBe(mix, $"{name} rest {rest}");
+            edge.Style.Background.ShouldBe(mix, $"{p.Name} rest {rest}");
             if (Ratio(p.Marker, mix) >= 3.0)
             {
-                edge.Style.Foreground.ShouldBe(p.Marker, $"{name} rest {rest}: the caller's colour clears 3:1");
+                edge.Style.Foreground.ShouldBe(p.Marker, $"{p.Name} rest {rest}: the caller's colour clears 3:1");
             }
             else
             {
+                fallbacks++;
                 var black = Rgb(0, 0, 0);
                 var white = Rgb(0xff, 0xff, 0xff);
-                edge.Style.Foreground.ShouldBe(Ratio(black, mix) >= Ratio(white, mix) ? black : white, $"{name} rest {rest}: the better of black and white");
+                edge.Style.Foreground.ShouldBe(Ratio(black, mix) >= Ratio(white, mix) ? black : white, $"{p.Name} rest {rest}: the better of black and white");
             }
 
-            Ratio(edge.Style.Foreground, mix).ShouldBeGreaterThanOrEqualTo(3.0, $"{name} rest {rest} ink");
+            Ratio(edge.Style.Foreground, mix).ShouldBeGreaterThanOrEqualTo(3.0, $"{p.Name} rest {rest} ink");
 
             var whole = b.BackAt(0, 0);
             whole.Glyph.ShouldBe('\u2588');
@@ -141,6 +144,27 @@ public class CellMeterEdgeMixTests
                 b.BackAt(x, 0).Style.Background.ShouldBe(p.Track);
             }
         }
+
+        return fallbacks;
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void AMarkerCellOnTheEdge_TakesTheMix_KeepsTheCallersColourAtThreeToOne(string name)
+    {
+        // Both palette markers clear 3:1 on every mix, so here the caller's colour is kept throughout.
+        AssertMarkerOnTheEdge(PairNamed(name)).ShouldBe(0, $"{name}: the palette's marker clears 3:1 on every mix");
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void AMarkerInTheFillColour_FallsBackToBlackOrWhite_WhereTheMixNearsTheFill(string name)
+    {
+        // The fill colour as the marker colour: it has under 3:1 on the mixes close to the fill, so those rests must
+        // take the better of black and white. At least one rest has to, or this branch has gone untested.
+        var p = PairNamed(name);
+        var fallbacks = AssertMarkerOnTheEdge(p with { Marker = p.Fill });
+        fallbacks.ShouldBeGreaterThan(0, $"{name}: no rest took the black-or-white fallback");
     }
 
     [Theory]
@@ -169,7 +193,7 @@ public class CellMeterEdgeMixTests
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void TheShadeTrack_NeverMixes(string name)
+    public void TheShadeTrack_DrawsNoMixedBackground(string name)
     {
         var p = PairNamed(name);
         for (var q = 1; q < 4; q++)
