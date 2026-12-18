@@ -198,7 +198,7 @@ public sealed class SixelEncoderTests
 
         using var ms = new MemoryStream();
         SixelEncoder.Encode(pixels, width, height, 4, ms,
-            [new DIR.Lib.RGBAColor32(0xFF, 0, 0, 0xFF), new DIR.Lib.RGBAColor32(0, 0x80, 0xFF, 0xFF), new DIR.Lib.RGBAColor32(0xFF, 0, 0, 0xFF)]);
+            [new RGBAColor32(0xFF, 0, 0, 0xFF), new RGBAColor32(0, 0x80, 0xFF, 0xFF), new RGBAColor32(0xFF, 0, 0, 0xFF)]);
         var encoded = ms.ToArray();
 
         encoded.Length.ShouldBe(147291);

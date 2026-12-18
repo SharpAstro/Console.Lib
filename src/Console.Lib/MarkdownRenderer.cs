@@ -304,7 +304,7 @@ public static partial class MarkdownRenderer
 
     // ── Mode-aware attribute helpers ──────────────────────────────────
 
-    private static string Resolve(DIR.Lib.RGBAColor32 color, ColorMode mode) =>
+    private static string Resolve(RGBAColor32 color, ColorMode mode) =>
         MarkdownTheme.Resolve(color, mode);
 
     private static string Rst(ColorMode mode) => mode == ColorMode.None ? "" : Reset;
