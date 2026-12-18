@@ -22,7 +22,7 @@ A .NET 10 / AOT-compatible terminal-app library: dock layout, widgets (`TextBar`
 | `nupkg/` and `nupkgs/` | Local package output. Not pushed to git. |
 | `out/` | Other build artifacts. Not pushed to git. |
 
-The library has a sibling **DIR.Lib** dependency (rendering primitives, `RGBAColor32`, `DockStyle`). The csproj uses a conditional reference: if `../../../DIR.Lib/src/DIR.Lib/DIR.Lib.csproj` exists, MSBuild picks it up as a `ProjectReference` (in-tree iteration); otherwise falls back to the NuGet `PackageReference`. Toggle explicitly via `-p:UseLocalDirLib=true|false`.
+The library has a sibling **DIR.Lib** dependency (rendering primitives, `DockStyle`; `RGBAColor32` and `RgbaImage` come from `SharpAstro.Raster`, which its package brings). The csproj uses a conditional reference: if `../../../DIR.Lib/src/DIR.Lib/DIR.Lib.csproj` exists, MSBuild picks it up as a `ProjectReference` (in-tree iteration); otherwise falls back to the NuGet `PackageReference`. Toggle explicitly via `-p:UseLocalDirLib=true|false`.
 
 ## Public API map
 
@@ -63,7 +63,7 @@ The build itself produces a `.nupkg` because `GeneratePackageOnBuild=true`. Loca
 ## Conventions and constraints
 
 - **AOT-compatible** (`IsAotCompatible=true`). No reflection in widget code; styling/layout is allocation-light. New code must follow.
-- **Records and immutable structs** for value-type API surfaces (`VtStyle`, `MouseEvent`, `ConsoleInputEvent`, `RGBAColor32` from DIR.Lib). Match the style.
+- **Records and immutable structs** for value-type API surfaces (`VtStyle`, `MouseEvent`, `ConsoleInputEvent`, `RGBAColor32` from SharpAstro.Raster). Match the style.
 - **Render is allocation-aware**. The widgets compose styled rows in `StringBuilder` and emit a single `Viewport.Write` per row — multiple writes per row visibly slow Windows console hosts. Don't break that.
 - **Mouse events use pixel coordinates**; widgets convert to cell-grid via `TermCell.Width` / `TermCell.Height`. `Widget.HitTest(pixelX, pixelY)` returns viewport-local cell coordinates or `null`.
 - **Default-implemented interface members** are the migration tool of choice when extending `IRowFormatter` / `ITreeNode<T>` (added in C# 8). Mirror what's there: existing implementers stay binary-compatible.

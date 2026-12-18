@@ -90,6 +90,10 @@ second switch here. `tools/inspector-aot-probe` (manual, not in the solution) pr
 
 `UseLocalSharpAstroCodecs` and `UseLocalAppShell` do the same for the Codecs and AppShell clones. **Every sibling this library takes has a switch**: one that is always the package gives a consumer that takes the siblings as projects two builds of it (#143).
 
+## Raster types (7.0)
+
+`RgbaImage`, `RGBAColor32` and `ContentTransform` are **SharpAstro.Raster's** (namespace `SharpAstro.Raster`), not DIR.Lib's; DIR.Lib's package brings them. Each project here takes the namespace with one `<Using Include="SharpAstro.Raster" />` in its csproj, not a `using` per file. The pin is `SharpAstro.DIR` 14.0 (built on Codecs 4.0 and Fonts.Lib 3.0): keep every SharpAstro codec package at the same major (4.x), since a 3.x Raster beside Codecs.Abstractions 4.x is CS0433.
+
 ## Layering: Console.Lib vs DIR.Lib.Markdown
 
 As of v2.14 Console.Lib is the **terminal-rendering layer** only. The Markdown / LaTeX parser layer — LALR.CC grammars (`markdown-inline.lalr.yaml`, `markdown-block.lalr.yaml`, `latex.lalr.yaml`), the macro-expansion / `\ce{...}` mhchem state machine (`MarkdownMacros`, `Mhchem`), and the `BoxBuildingVisitor` that turns the LaTeX AST into a `Box` tree — all live in **DIR.Lib.Markdown**. The LALR.CC source generator + the `YamlDotNet` build-time dependency moved with them, so Console.Lib's csproj no longer carries either.

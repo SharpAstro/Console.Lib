@@ -728,7 +728,7 @@ inside the Markdown renderer, which is why nothing else in the library could dra
 
 ### VtStyle, SgrColor, and ColorMode
 
-`VtStyle` stores foreground/background as `RGBAColor32` (from DIR.Lib) and produces escape sequences via `Apply(ColorMode)`:
+`VtStyle` stores foreground/background as `RGBAColor32` (from `SharpAstro.Raster`, `using SharpAstro.Raster;`) and produces escape sequences via `Apply(ColorMode)`:
 
 ```csharp
 public enum ColorMode : byte { None, Sgr16, TrueColor }
@@ -746,6 +746,7 @@ public readonly record struct VtStyle(RGBAColor32 Foreground, RGBAColor32 Backgr
 The 16 standard `SgrColor` values have well-known RGB mappings via `SgrColor.ToRgba()`. Arbitrary `RGBAColor32` values are mapped back to the nearest `SgrColor` when using `Sgr16` mode.
 
 ```csharp
+// needs: using SharpAstro.Raster;
 // Construct with SgrColor (convenience) or RGBAColor32 (full control)
 var style = new VtStyle(SgrColor.BrightYellow, SgrColor.Blue);
 var custom = new VtStyle(new RGBAColor32(0x1a, 0x1a, 0x2e, 0xff), new RGBAColor32(0xe0, 0xe0, 0xe0, 0xff));
