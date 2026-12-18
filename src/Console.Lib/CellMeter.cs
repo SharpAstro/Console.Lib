@@ -37,15 +37,19 @@ public enum CellMeterTrack : byte
 /// [0, width - 1], so it stays inside the bar at 0 and at 1) is drawn as U+2503 (heavy vertical), on its own
 /// cell so it does not depend on colour. That cell drops the fill's eighth when they share a cell. Its
 /// background is what lies under it: the fill colour when the fill covers at least half of that cell, else the
-/// track. Under <see cref="ColorMode.TrueColor"/> (7.1) the fill's edge cell is the exception: with the fill and track
-/// colours both stated, its background is the track mixed toward the fill by the eighths covered
-/// (<c>RGBAColor32.Mix(track, fill, rest / 8f)</c>), because where a glyph takes the edge cell the eighth block is lost and
-/// the colour has to carry the edge (22 % and 12 % read as two cells and one). The marker there keeps the caller's colour at
-/// 3:1 on the mix, else the more contrasting of black and white. Under Sgr16 a mix is none of the 16 slots and would be
-/// snapped, so the half rule stays; the Shade track has no track background to mix, and <see cref="ColorMode.None"/> states no colour. Its foreground is the caller's marker colour unless that has under 3:1 contrast against that
+/// track. Its foreground is the caller's marker colour unless that has under 3:1 contrast against that
 /// background, in which case it is the other of the two (the track colour on the fill, the fill colour on the
 /// track), so the marker reads on both whenever the fill reads against the track. On the fill (5.52) the track colour
 /// is passed over when it is the label's colour there: the more contrasting of black and white that is not takes its place.
+/// </para>
+/// <para>
+/// <b>Edge mix (7.1).</b> Under <see cref="ColorMode.TrueColor"/> the fill's edge cell is the exception to the half rule:
+/// with the fill and track colours both stated, a marker or label cell there has as background the track mixed toward
+/// the fill by the eighths covered (<c>RGBAColor32.Mix(track, fill, rest / 8f)</c>), because where a glyph takes the edge
+/// cell the eighth block is lost and the colour has to carry the edge (22 % and 12 % read as two cells and one). A marker
+/// there keeps the caller's colour at 3:1 on the mix, else takes the more contrasting of black and white. Under Sgr16 a
+/// mix is none of the 16 slots and would be snapped, so the half rule stays; the Shade track has no track background to
+/// mix, and <see cref="ColorMode.None"/> states no colour.
 /// </para>
 /// <para>
 /// <b>Label</b> (5.50, optional: no label paints exactly as 5.49, bar and marker fallback aside, see Marker). The value as text inside the bar, "33%", since a
