@@ -40,6 +40,7 @@
     <None Update="Golden\MathRenderParity.golden.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- CellMeterCaptureTests' golden: the meter and gauge screens as text, with the measured contrast of each pair. -->
     <None Include="Golden\CellMeter.capture.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Golden\CellMeterEdgeMix.pinned.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Alias the DIR.Lib.Layout namespace so tests write the qualified `Layout.Node` form (see Console.Lib.csproj). -->

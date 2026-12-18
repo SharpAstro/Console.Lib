@@ -1,0 +1,32 @@
+Sgr16 label rest 0: \e[0m\e[30;101m1\e[97;100m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 0: \e[0m\e[91;100m█\e[97;100m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 1: \e[0m\e[30;101m1\e[97;100m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 1: \e[0m\e[91;100m█\e[97;100m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 2: \e[0m\e[30;101m1\e[97;100m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 2: \e[0m\e[91;100m█\e[97;100m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 3: \e[0m\e[30;101m1\e[97;100m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 3: \e[0m\e[91;100m█\e[97;100m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 4: \e[0m\e[30;101m1\e[30;101m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 4: \e[0m\e[91;100m█\e[97;101m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 5: \e[0m\e[30;101m1\e[30;101m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 5: \e[0m\e[91;100m█\e[97;101m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 6: \e[0m\e[30;101m1\e[30;101m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 6: \e[0m\e[91;100m█\e[97;101m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 label rest 7: \e[0m\e[30;101m1\e[30;101m3\e[97;100m%\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+Sgr16 marker rest 7: \e[0m\e[91;100m█\e[97;101m┃\e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[90;100m \e[0m
+None label rest 0: \e[0m13%       \e[0m
+None marker rest 0: \e[0m█┃        \e[0m
+None label rest 1: \e[0m13%       \e[0m
+None marker rest 1: \e[0m█┃        \e[0m
+None label rest 2: \e[0m13%       \e[0m
+None marker rest 2: \e[0m█┃        \e[0m
+None label rest 3: \e[0m13%       \e[0m
+None marker rest 3: \e[0m█┃        \e[0m
+None label rest 4: \e[0m13%       \e[0m
+None marker rest 4: \e[0m█┃        \e[0m
+None label rest 5: \e[0m13%       \e[0m
+None marker rest 5: \e[0m█┃        \e[0m
+None label rest 6: \e[0m13%       \e[0m
+None marker rest 6: \e[0m█┃        \e[0m
+None label rest 7: \e[0m13%       \e[0m
+None marker rest 7: \e[0m█┃        \e[0m
