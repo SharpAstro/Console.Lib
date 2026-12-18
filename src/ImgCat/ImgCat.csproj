@@ -30,6 +30,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Console.Lib\Console.Lib.csproj" />
     <InternalsVisibleTo Include="Console.Lib.Tests" />
+    <!-- DIR.Lib 13.0 moved RgbaImage, RGBAColor32 and ContentTransform here, with no forwarding. -->
+    <Using Include="SharpAstro.Raster" />
   </ItemGroup>
 
 </Project>

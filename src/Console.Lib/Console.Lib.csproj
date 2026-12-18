@@ -47,6 +47,8 @@
        form without importing the namespace's collision-prone barewords (Node, Content, Size<T>). -->
   <ItemGroup>
     <Using Include="DIR.Lib.Layout" Alias="Layout" />
+    <!-- DIR.Lib 13.0 moved RgbaImage, RGBAColor32 and ContentTransform here, with no forwarding. -->
+    <Using Include="SharpAstro.Raster" />
   </ItemGroup>
 
   <ItemGroup>

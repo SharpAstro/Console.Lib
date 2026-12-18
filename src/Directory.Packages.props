@@ -9,17 +9,19 @@
 
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.0.0" />
-    <!-- 12.2 is a FLOOR, not a follow: the renderer reads MdLink.IsAutolink (a bare address is a link
+    <!-- 13.0 is now the FLOOR, because this repo names SharpAstro.Raster's types (RgbaImage, RGBAColor32,
+         ContentTransform), which DIR.Lib 12.x does not bring; the pin is 13.1, which carries DIR.Lib#435
+         (the text-selection fix). Before that, 12.2 was a FLOOR, not a follow: the renderer reads MdLink.IsAutolink (a bare address is a link
          whose label is the address), which does not exist before it. Before that, 11.24 was the floor
          for MarkdownMacros.TryPrepareMathBoxSource, which the renderer prepares display math through
          (as 11.23 was the floor for MdMathInline.IsDisplay, and 8.3 for IconKind.Plus and Minus).
          Anything older fails to compile here rather than merely missing a feature, so this pin can
          never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
          never the first. -->
-    <PackageVersion Include="SharpAstro.DIR" Version="12.2.15031" />
+    <PackageVersion Include="SharpAstro.DIR" Version="13.1.15751" />
     <!-- The Debug twin (first published at 11.40), pinned in lockstep with DIR.Lib so Console.Lib and
          Console.Lib.Debug resolve the same DIR.Lib. -->
-    <PackageVersion Include="SharpAstro.DIR.Debug" Version="12.2.15031" />
+    <PackageVersion Include="SharpAstro.DIR.Debug" Version="13.1.15751" />
     <!-- Console.Lib.Inspector's own two: the MCP sidecar references nothing from the library, but
          its pins belong here anyway so a sweep of this file sees the whole repo. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
