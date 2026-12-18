@@ -37,7 +37,12 @@ public enum CellMeterTrack : byte
 /// [0, width - 1], so it stays inside the bar at 0 and at 1) is drawn as U+2503 (heavy vertical), on its own
 /// cell so it does not depend on colour. That cell drops the fill's eighth when they share a cell. Its
 /// background is what lies under it: the fill colour when the fill covers at least half of that cell, else the
-/// track. Its foreground is the caller's marker colour unless that has under 3:1 contrast against that
+/// track. Under <see cref="ColorMode.TrueColor"/> (7.1) the fill's edge cell is the exception: with the fill and track
+/// colours both stated, its background is the track mixed toward the fill by the eighths covered
+/// (<c>RGBAColor32.Mix(track, fill, rest / 8f)</c>), because where a glyph takes the edge cell the eighth block is lost and
+/// the colour has to carry the edge (22 % and 12 % read as two cells and one). The marker there keeps the caller's colour at
+/// 3:1 on the mix, else the more contrasting of black and white. Under Sgr16 a mix is none of the 16 slots and would be
+/// snapped, so the half rule stays; the Shade track has no track background to mix, and <see cref="ColorMode.None"/> states no colour. Its foreground is the caller's marker colour unless that has under 3:1 contrast against that
 /// background, in which case it is the other of the two (the track colour on the fill, the fill colour on the
 /// track), so the marker reads on both whenever the fill reads against the track. On the fill (5.52) the track colour
 /// is passed over when it is the label's colour there: the more contrasting of black and white that is not takes its place.
@@ -47,8 +52,8 @@ public enum CellMeterTrack : byte
 /// bar alone cannot tell 90 % from 97 %. One character per cell, so a label of characters that are not one column
 /// wide (<see cref="VtText.RuneWidth"/>) is not drawn, nor one longer than the bar. It starts on the bar's first cell;
 /// if the marker falls inside that span it goes just past the marker; where it fits nowhere clear of the marker it is
-/// not drawn, rather than cut. Each label cell keeps what lies under it, by the marker's rule (the fill colour where
-/// the fill covers at least half of the cell, else the track), and its glyph gives way to the label's character as the
+/// not drawn, rather than cut. Each label cell keeps what lies under it, by the marker's one rule (the fill colour where
+/// the fill covers at least half of the cell, else the track; the mix on the edge cell under TrueColor, 7.1), and its glyph gives way to the label's character as the
 /// fill's edge gives way to the marker. Its text colour is the label style's foreground where that has at least 4.5:1
 /// against the cell, else whichever of the fill colour, the track colour, black and white has the most, so a label
 /// across the fill's edge can change colour there and read on both sides. One of black and white always clears 4.5:1.
@@ -242,17 +247,27 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
         var markerCell = MarkerCell(marker, width);
         if (markerCell >= 0)
         {
-            var onFill = Covered(eighths, markerCell, 8) >= 4;
-            var bg = onFill ? fillColor : trackColor;
-            var other = onFill ? trackColor : fillColor;
+            var (bg, mixed) = UnderCell(judge, eighths, markerCell, fillColor, trackColor);
             var preferred = judge.Written(markerStyle.Foreground);
             var passes = judge.Contrast(preferred, bg) >= MarkerContrast;
-            var fg = passes ? preferred : other;
-            if (!passes && onFill && fg.Equals(LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor)))
+            RGBAColor32 fg;
+            if (mixed)
             {
-                // The track is the label's colour on the fill: the more contrasting of black and white that is not.
-                fg = MostContrastingExcept(judge, fillColor, fg, judge.Black, judge.White);
+                // A colour that is neither fill nor track: the caller's at 3:1, else the more contrasting of black and white.
+                fg = passes ? preferred : MostContrasting(judge, bg, judge.Black, judge.White);
             }
+            else
+            {
+                var onFill = bg.Equals(fillColor);
+                var other = onFill ? trackColor : fillColor;
+                fg = passes ? preferred : other;
+                if (!passes && onFill && fg.Equals(LabelInk(judge, judge.Written(labelStyle.Foreground), fillColor, fillColor, trackColor)))
+                {
+                    // The track is the label's colour on the fill: the more contrasting of black and white that is not.
+                    fg = MostContrastingExcept(judge, fillColor, fg, judge.Black, judge.White);
+                }
+            }
+
             cells[markerCell] = (new VtStyle(fg, bg).Apply(mode), '\u2503');
         }
 
@@ -262,12 +277,30 @@ public class CellMeter(ITerminalViewport viewport) : Widget(viewport)
             var ink = judge.Written(labelStyle.Foreground);
             for (var k = 0; k < label!.Length; k++)
             {
-                var bg = Covered(eighths, at + k, 8) >= 4 ? fillColor : trackColor;
+                var (bg, _) = UnderCell(judge, eighths, at + k, fillColor, trackColor);
                 cells[at + k] = (new VtStyle(LabelInk(judge, ink, bg, fillColor, trackColor), bg).Apply(mode), label[k]);
             }
         }
 
         return cells;
+    }
+
+    /// <summary>
+    /// The background under a marker or label cell (the one rule for both). Under TrueColor, on the fill's edge cell (cell
+    /// whole, rest above 0) with the track and fill colours both stated, it is the track mixed toward the fill by the
+    /// eighths covered (7.1), since the glyph there takes the place of the eighth block and the colour must carry the
+    /// edge. Otherwise the half rule: the fill where it covers at least half the cell, else the track (Sgr16 would snap
+    /// a mix to one of 16 slots, so it keeps this).
+    /// </summary>
+    private static (RGBAColor32 Background, bool Mixed) UnderCell(Judge judge, int eighths, int cell, RGBAColor32 fill, RGBAColor32 track)
+    {
+        var covered = Covered(eighths, cell, 8);
+        if (judge.Mode == ColorMode.TrueColor && covered is > 0 and < 8 && fill.Alpha != 0 && track.Alpha != 0)
+        {
+            return (RGBAColor32.Mix(track, fill, covered / 8f), true);
+        }
+
+        return (covered >= 4 ? fill : track, false);
     }
 
     private static (string Pen, char Glyph)[] ShadeCells(int width, double fraction, double? marker,

@@ -224,7 +224,7 @@ public sealed class CellMeterCaptureTests
         frame.Check.IsEmpty.ShouldBeTrue(CellWireframe.Describe(frame.Check));
     }
 
-    /// <summary>One meter, 10 cells wide, its marker in cell 5 with the fill covering <paramref name="covered"/> eighths of that cell: 4 and 3 are where the marker flips between the fill and the track background.</summary>
+    /// <summary>One meter, 10 cells wide, its marker in cell 5 with the fill covering <paramref name="covered"/> eighths of that cell. Under TrueColor that edge cell takes the track mixed toward the fill by those eighths (7.1); the flip at 4/8 is Sgr16's half rule.</summary>
     private static (string Row, List<Measure> Measures) RenderEdge(bool light, int covered)
     {
         const int width = 10;
@@ -300,6 +300,30 @@ public sealed class CellMeterCaptureTests
         public double Ratio => RGBAColor32.ContrastRatio(Ink, Background);
     }
 
+    /// <summary>What a recorded background is: the fill, the track, or the track mixed n/8 toward the fill (7.1, TrueColor's edge cell).</summary>
+    private static string UnderName(RGBAColor32 background, LabelPalette p)
+    {
+        if (background == p.Fill)
+        {
+            return "the fill";
+        }
+
+        if (background == p.Track)
+        {
+            return "the track";
+        }
+
+        for (var n = 1; n < 8; n++)
+        {
+            if (background == RGBAColor32.Mix(p.Track, p.Fill, n / 8f))
+            {
+                return $"the track mixed {n}/8 toward the fill";
+            }
+        }
+
+        return "an unknown colour (wrong)";
+    }
+
     private static (string Row, List<LabelMeasure> Measures) RenderLabel(int width, ColorMode mode, LabelPalette p, LabelCase c, CellMeterTrack form)
     {
         var buffer = new CellBuffer { ColorMode = mode };
@@ -319,7 +343,7 @@ public sealed class CellMeterCaptureTests
         {
             var cell = cells[start + k];
             var bare = cell.Style.Background.Alpha == 0;
-            var under = bare ? "the terminal's background (the palette's screen)" : cell.Style.Background == p.Fill ? "the fill" : "the track";
+            var under = bare ? "the terminal's background (the palette's screen)" : UnderName(cell.Style.Background, p);
             measures.Add(new LabelMeasure($"{c.Key}: '{c.Label[k]}' on {under}", cell.Style.Foreground,
                 bare ? p.Screen : cell.Style.Background, Judged: !bare));
         }
@@ -457,6 +481,69 @@ public sealed class CellMeterCaptureTests
         }
     }
 
+    /// <summary>The cases of #154: a label over the fill's edge cell at 3 7 12 15 18 22 26 29 %, and 47 % with the pace at 45 %, which puts the marker on the edge cell.</summary>
+    private static readonly LabelCase[] EdgeMixCases =
+    [
+        new("3 %", 0.03, null, "3%"), new("7 %", 0.07, null, "7%"), new("12 %", 0.12, null, "12%"), new("15 %", 0.15, null, "15%"),
+        new("18 %", 0.18, null, "18%"), new("22 %", 0.22, null, "22%"), new("26 %", 0.26, null, "26%"), new("29 %", 0.29, null, "29%"),
+        new("47 %, pace at 45 %", 0.47, 0.45, "47%"),
+    ];
+
+    private static void AppendEdgeMixCaptures(StringBuilder sb)
+    {
+        sb.Append("\n## Edge mix (7.1, #154)\n\n10 cells, TrueColor, background track. The cell on the fill's edge takes the track mixed toward the fill ")
+          .Append("by the eighths covered, so 22 % and 12 % no longer read as two cells and one; each case lists its edge cell. A label is judged at ")
+          .Append("4.5:1, a marker at 3:1.\n");
+        foreach (var light in new[] { false, true })
+        {
+            var p = LabelPaletteFor(ColorMode.TrueColor, light);
+            sb.Append($"\n### {p.Name} palette\n\n```\n");
+            var rows = new List<(LabelCase Case, int Edge, RGBAColor32 Ink, RGBAColor32 Background, char Glyph)>();
+            foreach (var c in EdgeMixCases)
+            {
+                var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+                buffer.Resize(10, 1);
+                var viewport = new CellBufferViewport(buffer, 10, 1, ColorMode.TrueColor);
+                CellMeter.Paint(viewport, new Rect<int>(0, 0, 10, 1), c.Fraction, c.Marker, new VtStyle(p.Fill, p.Track), new VtStyle(p.Track, p.Track),
+                    new VtStyle(p.Marker, default), c.Label, new VtStyle(p.Ink, default));
+                sb.Append(string.Concat(Enumerable.Range(0, 10).Select(x => buffer.BackAt(x, 0).Glyph)).TrimEnd()).Append('\n');
+                var edge = (int)Math.Round(c.Fraction * 80, MidpointRounding.AwayFromZero) / 8;
+                var cell = buffer.BackAt(edge, 0);
+                rows.Add((c, edge, cell.Style.Foreground, cell.Style.Background, cell.Glyph));
+            }
+
+            sb.Append("```\n\n| case | edge cell | glyph | ink | background | ratio | threshold |\n|---|---|---|---|---|---|---|\n");
+            foreach (var (c, edge, ink, bg, glyph) in rows)
+            {
+                var isMarker = glyph == '\u2503';
+                sb.Append(CultureInfo.InvariantCulture,
+                    $"| {c.Key} | {edge} ({UnderName(bg, p)}) | {glyph} | {Hex(ink)} | {Hex(bg)} | {RGBAColor32.ContrastRatio(ink, bg):0.00} | {(isMarker ? "3.0" : "4.5")} |\n");
+            }
+        }
+    }
+
+    [Fact]
+    public void TheEdgeMixCases_ClearTheirThresholds()
+    {
+        foreach (var light in new[] { false, true })
+        {
+            var p = LabelPaletteFor(ColorMode.TrueColor, light);
+            foreach (var c in EdgeMixCases)
+            {
+                var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+                buffer.Resize(10, 1);
+                var viewport = new CellBufferViewport(buffer, 10, 1, ColorMode.TrueColor);
+                CellMeter.Paint(viewport, new Rect<int>(0, 0, 10, 1), c.Fraction, c.Marker, new VtStyle(p.Fill, p.Track), new VtStyle(p.Track, p.Track),
+                    new VtStyle(p.Marker, default), c.Label, new VtStyle(p.Ink, default));
+                var edge = (int)Math.Round(c.Fraction * 80, MidpointRounding.AwayFromZero) / 8;
+                var cell = buffer.BackAt(edge, 0);
+                var threshold = cell.Glyph == '\u2503' ? 3.0 : 4.5;
+                ((double)RGBAColor32.ContrastRatio(cell.Style.Foreground, cell.Style.Background))
+                    .ShouldBeGreaterThanOrEqualTo(threshold, $"{c.Key} {p.Name}: edge cell {edge}");
+            }
+        }
+    }
+
     [Fact]
     public void Capture_IsTheGolden()
     {
@@ -494,7 +581,7 @@ public sealed class CellMeterCaptureTests
                 sb.Append(CultureInfo.InvariantCulture, $"| {m.What} | {Hex(m.A)} | {Hex(m.B)} | {m.Ratio:0.00} | {m.Threshold:0.0} |\n");
             }
         }
-        sb.Append("\n## Marker at the fill edge (10 cells, TrueColor)\n");
+        sb.Append("\n## Marker at the fill edge (10 cells, TrueColor)\n\nThe marker's cell is the fill's edge cell here, so its background is the track mixed toward the fill by the eighths covered (the flip between fill and track at 4/8 is Sgr16's half rule).\n");
         foreach (var light in new[] { false, true })
         foreach (var covered in new[] { 4, 3 })
         {
@@ -506,6 +593,7 @@ public sealed class CellMeterCaptureTests
             }
         }
         AppendLabelCaptures(sb);
+        AppendEdgeMixCaptures(sb);
         return sb.ToString();
     }
 }
