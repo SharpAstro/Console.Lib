@@ -5,18 +5,20 @@
     <!-- Allow floating versions (e.g. "4.0.*") so the DIR.Lib pin auto-picks
          up new CI publishes without manual bumps here. -->
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <!-- Transitive pinning is ON so the codec pins below reach the packages DIR.Lib brings in: DIR.Lib 14.0
+         declares SharpAstro.Raster and SharpAstro.Svg as a MINIMUM (4.0.2641), which NuGet resolves to that
+         lowest version, leaving them a minor behind SharpAstro.Codecs 4.1. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.0.0" />
-    <!-- 13.0 is now the FLOOR, because this repo names SharpAstro.Raster's types (RgbaImage, RGBAColor32,
-         ContentTransform), which DIR.Lib 12.x does not bring; the pin is 14.0 (built on Codecs 4.0 and Fonts.Lib 3.0), which carries DIR.Lib#435
-         (the text-selection fix). Before that, 12.2 was a FLOOR, not a follow: the renderer reads MdLink.IsAutolink (a bare address is a link
-         whose label is the address), which does not exist before it. Before that, 11.24 was the floor
-         for MarkdownMacros.TryPrepareMathBoxSource, which the renderer prepares display math through
-         (as 11.23 was the floor for MdMathInline.IsDisplay, and 8.3 for IconKind.Plus and Minus).
-         Anything older fails to compile here rather than merely missing a feature, so this pin can
-         never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
+    <!-- The pin is 14.0 because DIR.Lib 14.0 is built on Codecs 4.x and Fonts.Lib 3.0 (a 3.x Raster beside
+         Codecs.Abstractions 4.x is CS0433), and carries DIR.Lib#435 (the text-selection fix). The FLOOR is 13.0,
+         where SharpAstro.Raster's types (RgbaImage, RGBAColor32, ContentTransform) this repo names arrived.
+         Older floors: 12.2 for MdLink.IsAutolink, 11.24 for MarkdownMacros.TryPrepareMathBoxSource (and 11.23
+         for MdMathInline.IsDisplay, 8.3 for IconKind.Plus and Minus). Anything older fails to compile here, so
+         this pin can never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
          never the first. -->
     <PackageVersion Include="SharpAstro.DIR" Version="14.0.*" />
     <!-- The Debug twin (first published at 11.40), pinned in lockstep with DIR.Lib so Console.Lib and
@@ -31,13 +33,18 @@
          source generator moved to DIR.Lib.Markdown in v2.14, so no project in
          this repo declares a PackageReference to it any more — it arrives
          transitively through DIR.Lib, which owns the pin. A PackageVersion here
-         with nothing referencing it is inert: it cannot constrain the transitive
-         resolve (transitive pinning is off), it just reads like a pin and drifts.
+         with nothing referencing it is inert: it would only pin the
+         transitive resolve (transitive pinning is on, for the codec entries above), and reads like a pin and drifts.
          This one sat at 3.1.* through the whole 4.x line saying nothing.
          If a project here ever takes a direct dependency, restore fails loudly
          with NU1010 — add the pin back then, tracking DIR.Lib's. -->
     <!-- Image-codec facade for markdown inline-image decode (ImageCodecs); pulls PNG/JPEG in lockstep. -->
     <PackageVersion Include="SharpAstro.Codecs" Version="4.1.*" />
+    <!-- Pulled in by DIR.Lib, not referenced here: kept at the Codecs 4.1 line by transitive pinning. -->
+    <PackageVersion Include="SharpAstro.Raster" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Svg" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Vector" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Fonts" Version="3.0.*" />
     <!-- The desktop's light/dark mode, for a Windows Terminal scheme pair that follows the system (TerminalPalette). -->
     <PackageVersion Include="SharpAstro.AppShell" Version="1.9.*" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
