@@ -29,10 +29,10 @@
 
   <ItemGroup>
     <!-- This project is outside src/Directory.Packages.props, so its transitive pins do not reach here:
-         without these, Raster, Svg and Vector resolve at 4.0 beside Codecs and Png at 4.1. -->
-    <PackageReference Include="SharpAstro.Raster" Version="4.1.*" />
-    <PackageReference Include="SharpAstro.Svg" Version="4.1.*" />
-    <PackageReference Include="SharpAstro.Vector" Version="4.1.*" />
+         DIR.Lib 14.5 floors Raster and Svg at 4.7.2921, so a direct reference below 4.7 is an NU1605 downgrade. -->
+    <PackageReference Include="SharpAstro.Raster" Version="4.7.*" />
+    <PackageReference Include="SharpAstro.Svg" Version="4.7.*" />
+    <PackageReference Include="SharpAstro.Vector" Version="4.7.*" />
   </ItemGroup>
 
   <ItemGroup>

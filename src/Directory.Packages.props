@@ -5,16 +5,17 @@
     <!-- Allow floating versions (e.g. "4.0.*") so the DIR.Lib pin auto-picks
          up new CI publishes without manual bumps here. -->
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
-    <!-- Transitive pinning is ON so the codec pins below reach the packages DIR.Lib brings in: DIR.Lib 14.0
-         declares SharpAstro.Raster and SharpAstro.Svg as a MINIMUM (4.0.2641), which NuGet resolves to that
-         lowest version, leaving them a minor behind SharpAstro.Codecs 4.1. -->
+    <!-- Transitive pinning is ON so the codec pins below reach the packages DIR.Lib brings in: DIR.Lib 14.5
+         floors SharpAstro.Raster and SharpAstro.Svg at 4.7.2921 itself, but a floor resolves to that lowest
+         version, so the pins keep Vector (and any later floor) on the Codecs 4.7 line. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.0.0" />
-    <!-- The pin is 14.0 because DIR.Lib 14.0 is built on Codecs 4.x and Fonts.Lib 3.0 (a 3.x Raster beside
-         Codecs.Abstractions 4.x is CS0433), and carries DIR.Lib#435 (the text-selection fix). The FLOOR is 13.0,
+    <!-- The pin is 14.5 because Fonts 3.2 draws text through Raster 4.7's sweep and DIR.Lib 14.5 is built on
+         it, over Codecs 4.x (a 3.x Raster beside Codecs.Abstractions 4.x is CS0433); it carries DIR.Lib#435
+         (the text-selection fix). The FLOOR is 13.0,
          where SharpAstro.Raster's types (RgbaImage, RGBAColor32, ContentTransform) this repo names arrived.
          Older floors: 12.2 for MdLink.IsAutolink, 11.24 for MarkdownMacros.TryPrepareMathBoxSource (and 11.23
          for MdMathInline.IsDisplay, 8.3 for IconKind.Plus and Minus). Anything older fails to compile here, so
