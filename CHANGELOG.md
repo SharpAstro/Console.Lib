@@ -9,6 +9,14 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 7.2
+
+**Dependencies only: SharpAstro.DIR 14.5, SharpAstro.Fonts 3.2 and the Codecs packages at 4.7.** Fonts 3.2's
+`SmoothRasterizer` is an adapter over SharpAstro.Raster's `PolygonRasterizer` (SharpAstro/Fonts.Lib#54), so text, colour
+glyphs and icons are drawn by the one scan converter the org keeps; it needs Raster 4.7, and Codecs, Svg and Vector move
+with it under the transitive pinning. Fonts.Lib measured 8 of 654,468 covered glyph pixels one level off over 3,014
+glyphs, every bitmap the same size and place.
+
 ## 7.1
 
 CellMeter, background track, TrueColor: a label or marker cell on the fill's edge (cell whole, rest above 0, track and fill both stated) takes the track mixed toward the fill by the eighths covered (`RGBAColor32.Mix(track, fill, rest / 8f)`) as its background, one rule for both. A label's ink is judged on that mix (4.5:1); a marker keeps the caller's colour at 3:1 on it, else the more contrasting of black and white.

@@ -20,10 +20,10 @@
          for MdMathInline.IsDisplay, 8.3 for IconKind.Plus and Minus). Anything older fails to compile here, so
          this pin can never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
          never the first. -->
-    <PackageVersion Include="SharpAstro.DIR" Version="14.0.*" />
+    <PackageVersion Include="SharpAstro.DIR" Version="14.5.*" />
     <!-- The Debug twin (first published at 11.40), pinned in lockstep with DIR.Lib so Console.Lib and
          Console.Lib.Debug resolve the same DIR.Lib. -->
-    <PackageVersion Include="SharpAstro.DIR.Debug" Version="14.0.*" />
+    <PackageVersion Include="SharpAstro.DIR.Debug" Version="14.5.*" />
     <!-- Console.Lib.Inspector's own two: the MCP sidecar references nothing from the library, but
          its pins belong here anyway so a sweep of this file sees the whole repo. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
@@ -39,12 +39,12 @@
          If a project here ever takes a direct dependency, restore fails loudly
          with NU1010 — add the pin back then, tracking DIR.Lib's. -->
     <!-- Image-codec facade for markdown inline-image decode (ImageCodecs); pulls PNG/JPEG in lockstep. -->
-    <PackageVersion Include="SharpAstro.Codecs" Version="4.1.*" />
-    <!-- Pulled in by DIR.Lib, not referenced here: kept at the Codecs 4.1 line by transitive pinning. -->
-    <PackageVersion Include="SharpAstro.Raster" Version="4.1.*" />
-    <PackageVersion Include="SharpAstro.Svg" Version="4.1.*" />
-    <PackageVersion Include="SharpAstro.Vector" Version="4.1.*" />
-    <PackageVersion Include="SharpAstro.Fonts" Version="3.0.*" />
+    <PackageVersion Include="SharpAstro.Codecs" Version="4.7.*" />
+    <!-- Pulled in by DIR.Lib, not referenced here: kept at the Codecs 4.7 line by transitive pinning. -->
+    <PackageVersion Include="SharpAstro.Raster" Version="4.7.*" />
+    <PackageVersion Include="SharpAstro.Svg" Version="4.7.*" />
+    <PackageVersion Include="SharpAstro.Vector" Version="4.7.*" />
+    <PackageVersion Include="SharpAstro.Fonts" Version="3.2.*" />
     <!-- The desktop's light/dark mode, for a Windows Terminal scheme pair that follows the system (TerminalPalette). -->
     <PackageVersion Include="SharpAstro.AppShell" Version="1.9.*" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
