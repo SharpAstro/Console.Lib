@@ -92,7 +92,7 @@ second switch here. `tools/inspector-aot-probe` (manual, not in the solution) pr
 
 ## Raster types (7.0)
 
-`RgbaImage`, `RGBAColor32` and `ContentTransform` are **SharpAstro.Raster's** (namespace `SharpAstro.Raster`), not DIR.Lib's; DIR.Lib's package brings them. Each project here takes the namespace with one `<Using Include="SharpAstro.Raster" />` in its csproj, not a `using` per file. The pin is `SharpAstro.DIR` 14.0 (built on Codecs 4.0 and Fonts.Lib 3.0): keep every SharpAstro codec package at the same major (4.x), since a 3.x Raster beside Codecs.Abstractions 4.x is CS0433.
+`RgbaImage`, `RGBAColor32` and `ContentTransform` are **SharpAstro.Raster's** (namespace `SharpAstro.Raster`), not DIR.Lib's; DIR.Lib's package brings them. Each project here takes the namespace with one `<Using Include="SharpAstro.Raster" />` in its csproj, not a `using` per file. The pin is `SharpAstro.DIR` 14.5 (built on Codecs 4.7 and Fonts 3.2): keep every SharpAstro codec package at the same major (4.x), since a 3.x Raster beside Codecs.Abstractions 4.x is CS0433.
 
 ## Layering: Console.Lib vs DIR.Lib.Markdown
 
