@@ -273,9 +273,19 @@ public sealed class CellInputSurface(WindowUiSettings ui) : IPixelWidget
             }
 
             // Registered after the node's own hit so the field wins the click, as on the pixel surface. A field inside a
-            // disabled node is none: this hit is what makes it one, so without it no press, Tab, shortcut or FocusOnOpen gives
-            // it the keyboard, and the router blurs one that had it. The disabled node's own region swallows the press.
-            if (!disabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput field })
+            // disabled node is none: a field's hit is what makes it one, so without it no press, Tab, shortcut or FocusOnOpen
+            // gives it the keyboard, and the router blurs one that had it. What is registered is chrome that swallows the press
+            // and names the field, so the router knows it is still on screen and answers no FocusOnOpen of it a second time.
+            if (disabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput atRest })
+            {
+                var region = new ClickableRegion(r.X, r.Y, r.Width, r.Height, new HitResult.ChromeHit(), null, null)
+                {
+                    IsDisabled = true,
+                    DisabledField = atRest.State,
+                };
+                _tracker.Register(ref region);
+            }
+            else if (node is Layout.Node.Leaf { Content: Layout.Content.TextInput field })
             {
                 var region = new ClickableRegion(r.X, r.Y, r.Width, r.Height,
                     new HitResult.TextInputHit(field.State, new TextInputGeometry(r.X, "", 1f, 0f)),

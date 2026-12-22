@@ -15,7 +15,9 @@ changed and why.
 
 - `CellInputSurface` registers no field for a `Content.TextInput` under `.Disabled(reason)`, its own or a container's: no press, Tab,
   shortcut or `FocusOnOpen` gives it the keyboard, and one that had the keyboard gives it up after that frame. Before, it could be
-  typed in. It marks the nodes it painted with `ArrangedNode<T>.IsDisabled`, so a shortcut inside a disabled container does not fire.
+  typed in. What it registers instead names the field (`ClickableRegion.DisabledField`), so one whose `FocusOnOpen` was answered does not
+  take the keyboard again when it is enabled. It marks the nodes it painted with `ArrangedNode<T>.IsDisabled`, so a shortcut inside a
+  disabled container does not fire.
 - `CellLayout` draws such a field at rest (no caret, no selection) in `TextInputColors.DisabledOver`'s colours; over the terminal's
   own background, whose colour is not known, its fill stays and only its text is dimmed. The text and icons of a disabled node are
   drawn as before: nothing else is dimmed on a cell surface.

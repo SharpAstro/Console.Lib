@@ -170,6 +170,32 @@ public class CellInputRouterTests
         field.Text.ShouldBe("12");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldThatHadTheKeyboardAsItOpenedIsNotGivenItAgainOnceEnabled(bool byItsRow)
+    {
+        const string why = "not while a run is on";
+        var host = new Host();
+        var field = Layout.Builder.TextInput(new TextInputState(), 1f, focusOnOpen: true).RowH(1).WStar();
+        var off = byItsRow ? Layout.Builder.HStack(field).RowH(1).WStar().Disabled(why) : field.Disabled(why);
+        void Frame(Layout.Node row)
+        {
+            host.Frame(Layout.Builder.VStack(row));
+            host.Router.AfterPaint();
+        }
+
+        Frame(field);
+        host.Focus.Current.ShouldNotBeNull("premise: it asked for the keyboard as it opened, and got it");
+        host.Press(3, 5);
+        host.Focus.Current.ShouldBeNull("premise: the reader left it");
+
+        Frame(off);
+        Frame(field);
+
+        host.Focus.Current.ShouldBeNull("it never left the screen, so it has not opened again");
+    }
+
     [Fact]
     public void AShortcutInsideADisabledPanelDoesNotFire()
     {
