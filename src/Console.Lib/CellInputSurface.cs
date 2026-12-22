@@ -194,6 +194,9 @@ public sealed class CellInputSurface(WindowUiSettings ui) : IPixelWidget
             _painted.Add(new Layout.ArrangedNode<float>(node, new Rect<float>(r.X, r.Y, r.Width, r.Height))
             {
                 Depth = depth,
+                // Its own reason, or one it stands in (the marker of a node this one is past is retired above). The router asks
+                // it before it fires a shortcut, which would otherwise do what the press on the same node may not.
+                IsDisabled = disabledDepth >= 0 || node.IsDisabled,
             });
 
             // The popover's content takes every press inside it, so the scrim under it (which dismisses) and the
@@ -269,8 +272,10 @@ public sealed class CellInputSurface(WindowUiSettings ui) : IPixelWidget
                 scrolls.Push((depth, scrolled, r));
             }
 
-            // Registered after the node's own hit so the field wins the click, as on the pixel surface.
-            if (node is Layout.Node.Leaf { Content: Layout.Content.TextInput field })
+            // Registered after the node's own hit so the field wins the click, as on the pixel surface. A field inside a
+            // disabled node is none: this hit is what makes it one, so without it no press, Tab, shortcut or FocusOnOpen gives
+            // it the keyboard, and the router blurs one that had it. The disabled node's own region swallows the press.
+            if (!disabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput field })
             {
                 var region = new ClickableRegion(r.X, r.Y, r.Width, r.Height,
                     new HitResult.TextInputHit(field.State, new TextInputGeometry(r.X, "", 1f, 0f)),

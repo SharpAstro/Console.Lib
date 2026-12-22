@@ -13,18 +13,18 @@
 
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.0.0" />
-    <!-- The pin is 14.5 because Fonts 3.2 draws text through Raster 4.7's sweep and DIR.Lib 14.5 is built on
-         it, over Codecs 4.x (a 3.x Raster beside Codecs.Abstractions 4.x is CS0433); it carries DIR.Lib#435
-         (the text-selection fix). The FLOOR is 13.0,
-         where SharpAstro.Raster's types (RgbaImage, RGBAColor32, ContentTransform) this repo names arrived.
-         Older floors: 12.2 for MdLink.IsAutolink, 11.24 for MarkdownMacros.TryPrepareMathBoxSource (and 11.23
+    <!-- The pin is 14.7 for TextInputColors.DisabledOver and ArrangedNode.IsDisabled (a field in a disabled node),
+         and that is the FLOOR too. Since 14.5 DIR.Lib is built on Fonts 3.2, which draws text through Raster 4.7's
+         sweep, over Codecs 4.x (a 3.x Raster beside Codecs.Abstractions 4.x is CS0433).
+         Older floors: 13.0, where SharpAstro.Raster's types (RgbaImage, RGBAColor32, ContentTransform) this repo
+         names arrived, 12.2 for MdLink.IsAutolink, 11.24 for MarkdownMacros.TryPrepareMathBoxSource (and 11.23
          for MdMathInline.IsDisplay, 8.3 for IconKind.Plus and Minus). Anything older fails to compile here, so
          this pin can never move ahead of a PUBLISHED DIR.Lib, and bumping it is the second half of a release,
          never the first. -->
-    <PackageVersion Include="SharpAstro.DIR" Version="14.5.*" />
+    <PackageVersion Include="SharpAstro.DIR" Version="14.7.*" />
     <!-- The Debug twin (first published at 11.40), pinned in lockstep with DIR.Lib so Console.Lib and
          Console.Lib.Debug resolve the same DIR.Lib. -->
-    <PackageVersion Include="SharpAstro.DIR.Debug" Version="14.5.*" />
+    <PackageVersion Include="SharpAstro.DIR.Debug" Version="14.7.*" />
     <!-- Console.Lib.Inspector's own two: the MCP sidecar references nothing from the library, but
          its pins belong here anyway so a sweep of this file sees the whole repo. -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.8" />

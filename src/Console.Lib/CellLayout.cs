@@ -343,7 +343,7 @@ public static class CellLayout
                         ? (pixel ? 1 : Math.Max(1, (int)MathF.Round(border.Width))) : 0);
             }
 
-            if (recorder is not null && HitOf(node) is { } regionHit)
+            if (recorder is not null && HitOf(node, disabledDepth >= 0) is { } regionHit)
             {
                 recorder.Region(arrangedNode.Bounds, rect, regionHit);
             }
@@ -376,7 +376,7 @@ public static class CellLayout
                     DrawText(viewport, rect, IconGlyph(icon, VisibleColumns(viewport, rect) >= 2 ? icons : CellIconStyle.Plain), mode, under, null, reverse, recorder);
                     break;
                 case Layout.Content.TextInput field:
-                    DrawTextInput(viewport, rect, field, mode, under, rounded);
+                    DrawTextInput(viewport, rect, field, mode, under, rounded, disabledDepth >= 0);
                     break;
                 case Layout.Content.Fill fill:
                     drawFill?.Invoke(fill, rect);
@@ -736,9 +736,11 @@ public static class CellLayout
     /// reason it could be retired in favour of this leaf rather than reimplemented.</item>
     /// <item><b>An over-long value scrolls; it does not ellipsize.</b> See <see cref="VisibleOffset"/>.</item>
     /// </list>
+    /// A <paramref name="disabled"/> field (inside a node with a <see cref="Layout.Node.DisabledReason"/>) is drawn in the colours
+    /// the pixel painter dims it to and at rest: no caret, and no selection, in the one frame before the router blurs it.
     /// </summary>
     private static void DrawTextInput(ITerminalViewport viewport, Rect<int> rect,
-        Layout.Content.TextInput field, ColorMode mode, RGBAColor32 under, bool rounded)
+        Layout.Content.TextInput field, ColorMode mode, RGBAColor32 under, bool rounded, bool disabled)
     {
         var (vw, vh) = viewport.Size;
         if (rect.Width <= 0 || rect.Height <= 0)
@@ -754,8 +756,12 @@ public static class CellLayout
         }
 
         var state = field.State;
-        var colors = field.Colors ?? TextInputRenderer.Colors;
-        var bg = state.IsActive ? colors.BackgroundActive : colors.Background;
+        var active = state.IsActive && !disabled;
+        var stated = field.Colors ?? TextInputRenderer.Colors;
+        // With nothing painted beneath it the colour there is the terminal's own, which nobody here knows: the fill then stays and only
+        // the text is dimmed toward it.
+        var colors = disabled ? stated.DisabledOver(under.Alpha == 0 ? stated.Background : under) : stated;
+        var bg = active ? colors.BackgroundActive : colors.Background;
 
         FillCells(viewport, rect, bg, mode, under, rounded);
 
@@ -768,7 +774,7 @@ public static class CellLayout
         // Placeholder only while empty AND unfocused, matching the pixel renderer: under a live caret a
         // placeholder reads as text the user can edit, and the first keystroke appearing to REPLACE it is
         // then indistinguishable from an insert that went wrong.
-        var showPlaceholder = state.Text.Length == 0 && !state.IsActive;
+        var showPlaceholder = state.Text.Length == 0 && !active;
         var value = showPlaceholder ? state.Placeholder : state.Text;
         var fg = showPlaceholder ? colors.Placeholder : colors.Text;
 
@@ -784,7 +790,7 @@ public static class CellLayout
 
         // Selection restates the colours of the cells that are selected, over a run already drawn, rather
         // than splitting the first pass into segments -- one clipped range instead of three.
-        if (state.IsActive && state.HasSelection)
+        if (active && state.HasSelection)
         {
             var selStart = Math.Max(state.SelectionStart, offset);
             var selEnd = Math.Min(state.SelectionEnd, offset + visibleLength);
@@ -795,7 +801,7 @@ public static class CellLayout
             }
         }
 
-        if (state.IsActive)
+        if (active)
         {
             viewport.SetCaret(startCol + (cursor - offset), row, CaretStyle.BlinkingBar);
         }
@@ -886,12 +892,14 @@ public static class CellLayout
 
     /// <summary>
     /// Reverse-order (top-most wins) hit test in cell coordinates: invokes the matched leaf's
-    /// <see cref="Layout.Content.OnClick"/> and returns its <see cref="Layout.Content.Hit"/>, or null.
+    /// <see cref="Layout.Content.OnClick"/> and returns its <see cref="Layout.Content.Hit"/>, or null. A node that is disabled, or
+    /// stands in one that is, runs no click, and a field there is no field: only a hit of the node's own is returned for it.
     /// </summary>
     public static HitResult? HitTest(ImmutableArray<Layout.ArrangedNode<int>> arranged, int column, int row,
         InputModifier modifiers = InputModifier.None)
     {
         var hidden = HiddenByReveal(arranged, (column, row));
+        var disabled = DisabledNodes(arranged);
         for (var i = arranged.Length - 1; i >= 0; i--)
         {
             var (node, rect) = arranged[i];
@@ -900,14 +908,49 @@ public static class CellLayout
                 continue;
             }
 
-            if (HitOf(node) is { } hit && rect.Contains(column, row))
+            var isDisabled = disabled is not null && disabled[i];
+            if (HitOf(node, isDisabled) is { } hit && rect.Contains(column, row))
             {
-                node.OnClick?.Invoke(modifiers);
+                if (!isDisabled)
+                {
+                    node.OnClick?.Invoke(modifiers);
+                }
+
                 return hit;
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Which nodes of the arranged tree are disabled, by a <see cref="Layout.Node.DisabledReason"/> of their own or of a node they
+    /// stand in, for the readers that do not walk it from the front. Null when none is, so the common tree costs one pass and no array.
+    /// </summary>
+    private static bool[]? DisabledNodes(ImmutableArray<Layout.ArrangedNode<int>> arranged)
+    {
+        bool[]? disabled = null;
+        var disabledDepth = -1;
+        for (var i = 0; i < arranged.Length; i++)
+        {
+            if (disabledDepth >= 0 && arranged[i].Depth <= disabledDepth)
+            {
+                disabledDepth = -1;
+            }
+
+            if (disabledDepth < 0 && arranged[i].Node.IsDisabled)
+            {
+                disabledDepth = arranged[i].Depth;
+            }
+
+            if (disabledDepth >= 0)
+            {
+                disabled ??= new bool[arranged.Length];
+                disabled[i] = true;
+            }
+        }
+
+        return disabled;
     }
 
     /// <summary>
@@ -924,9 +967,12 @@ public static class CellLayout
     /// The field wins over a node hit on the same node for the same reason it wins on pixels, where its
     /// registration lands last: a wrapper's handler must not swallow the click that focuses the field.
     /// </para>
+    /// <para>
+    /// A <paramref name="disabled"/> node's field gives no focus hit, on either surface: that hit is what makes it a field.
+    /// </para>
     /// </summary>
-    private static HitResult? HitOf(Layout.Node node) =>
-        node is Layout.Node.Leaf { Content: Layout.Content.TextInput field }
+    private static HitResult? HitOf(Layout.Node node, bool disabled) =>
+        !disabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput field }
             // No painted geometry, and that is a statement rather than an omission: the geometry exists so
             // a press can be resolved to a CHARACTER, and this surface does not do that -- a terminal
             // reports a cell, and the caret is moved with the arrows. DIR.Lib 10.0 made the parameter
@@ -942,15 +988,18 @@ public static class CellLayout
     /// <para>
     /// Read off the tree rather than accumulated during <see cref="Paint(ITerminalViewport, ImmutableArray{Layout.ArrangedNode{int}}, Action{Layout.Content.Fill, Rect{int}})"/>, so it is answerable without
     /// having painted and cannot go stale against a tree that was rebuilt since. Order is the flat pre-order
-    /// the engine produced, which IS the visual order, so tab order needs no declaring and no maintaining.
+    /// the engine produced, which IS the visual order, so tab order needs no declaring and no maintaining. A
+    /// field inside a disabled node is left out: Tab steps over it.
     /// </para>
     /// </summary>
     public static List<TextInputState> TextInputs(ImmutableArray<Layout.ArrangedNode<int>> arranged)
     {
         var result = new List<TextInputState>();
-        foreach (var an in arranged)
+        var disabled = DisabledNodes(arranged);
+        for (var i = 0; i < arranged.Length; i++)
         {
-            if (an.Node is Layout.Node.Leaf { Content: Layout.Content.TextInput field }
+            if ((disabled is null || !disabled[i])
+                && arranged[i].Node is Layout.Node.Leaf { Content: Layout.Content.TextInput field }
                 && !result.Contains(field.State))
             {
                 result.Add(field.State);
