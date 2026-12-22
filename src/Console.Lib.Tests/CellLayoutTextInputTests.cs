@@ -385,6 +385,33 @@ public class CellLayoutTextInputTests
         clicked.ShouldBe(1, "beside the container the row is pressed as ever");
     }
 
+    [Fact]
+    public void WhatAScrollHasScrolledOutOfView_TakesNoPressFromWhatIsThere()
+    {
+        var back = 0;
+        var inList = 0;
+        var scroll = new ListScrollController { Mode = ScrollBarMode.None };
+        Layout.Node Item(string name) => Layout.Builder.Text(name, 1f).RowH(1).WStar()
+            .Clickable(new HitResult.ButtonHit(name), _ => inList++);
+        var tree = Layout.Builder.VStack(
+            Layout.Builder.Text("back", 1f).RowH(1).WStar().Clickable(new HitResult.ButtonHit("back"), _ => back++),
+            Layout.Builder.VStack(
+                Item("one"),
+                Layout.Builder.VStack(Layout.Builder.Text("group", 1f).RowH(1).WStar()).RowH(1).WStar().Disabled("no"),
+                Item("two"),
+                Item("three")).WithScroll(scroll).H(Layout.Sizing.Fixed(2)).WStar());
+        var bounds = new Rect<int>(0, 0, 8, 3);
+        Layout.Engine.Arrange(tree, bounds, CellMeasureContext.CellAuthored); // tells the controller how much there is
+        scroll.AtomOffset = 2;
+        var arranged = Layout.Engine.Arrange(tree, bounds, CellMeasureContext.CellAuthored);
+        arranged.ShouldContain(n => n.Node.IsDisabled && n.Bounds.Y == 0, "the scrolled-out group lies over the header");
+
+        CellLayout.HitTest(arranged, 1, 0).ShouldBe(new HitResult.ButtonHit("back"));
+        back.ShouldBe(1);
+        CellLayout.HitTest(arranged, 1, 1).ShouldBe(new HitResult.ButtonHit("two"));
+        inList.ShouldBe(1, "inside the viewport the list is pressed as ever");
+    }
+
     // ---- Hit testing ----
 
     /// <summary>

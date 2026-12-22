@@ -24,6 +24,8 @@ changed and why.
 - `CellLayout.HitTest` no longer runs the click of a node that is disabled or stands in one that is (it still returns its hit). A
   press with no hit of its own on a disabled field, or anywhere in a container that has a `DisabledReason`, returns a `ChromeHit`
   and runs no click of the row behind it. `CellLayout.TextInputs` leaves a disabled field out.
+- `CellLayout.HitTest` clips to `Scroll` viewports, as `Paint` does: a node scrolled out of view takes no press from what is
+  visible where its arranged rect lies.
 
 ## 7.2
 

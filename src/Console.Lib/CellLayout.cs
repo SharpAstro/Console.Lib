@@ -895,17 +895,19 @@ public static class CellLayout
     /// <see cref="Layout.Content.OnClick"/> and returns its <see cref="Layout.Content.Hit"/>, or null. A node that is disabled, or
     /// stands in one that is, runs no click, and a field there is no field: a hit of the node's own is returned for it. With
     /// none, a disabled field, and any cell of a node with a <see cref="Layout.Node.DisabledReason"/> of its own, gives a
-    /// <see cref="HitResult.ChromeHit"/>, so the press goes no further and runs no click behind it.
+    /// <see cref="HitResult.ChromeHit"/>, so the press goes no further and runs no click behind it. A node in a <c>Scroll</c>
+    /// is there only inside that viewport, as <c>Paint</c> draws it: what is scrolled out of view takes no press.
     /// </summary>
     public static HitResult? HitTest(ImmutableArray<Layout.ArrangedNode<int>> arranged, int column, int row,
         InputModifier modifiers = InputModifier.None)
     {
         var hidden = HiddenByReveal(arranged, (column, row));
         var disabled = DisabledNodes(arranged);
+        var scrolledOut = ScrolledOutAt(arranged, column, row);
         for (var i = arranged.Length - 1; i >= 0; i--)
         {
             var (node, rect) = arranged[i];
-            if (hidden is not null && hidden[i])
+            if ((hidden is not null && hidden[i]) || (scrolledOut is not null && scrolledOut[i]))
             {
                 continue;
             }
@@ -935,6 +937,38 @@ public static class CellLayout
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Which nodes of the arranged tree are not there at this cell, because they stand in a <c>Scroll</c> node whose viewport
+    /// does not hold it: the engine slides a scrolled child past the viewport's edge, where <c>Paint</c> clips it away, so its
+    /// arranged rect can lie over something outside the list. The <c>Scroll</c> node itself is not clipped by its own viewport.
+    /// Null when none is, so the common tree costs one pass and no array.
+    /// </summary>
+    private static bool[]? ScrolledOutAt(ImmutableArray<Layout.ArrangedNode<int>> arranged, int column, int row)
+    {
+        bool[]? outside = null;
+        // Depth of the outermost Scroll node whose viewport misses the cell, -1 for none.
+        var missedDepth = -1;
+        for (var i = 0; i < arranged.Length; i++)
+        {
+            if (missedDepth >= 0 && arranged[i].Depth <= missedDepth)
+            {
+                missedDepth = -1;
+            }
+
+            if (missedDepth >= 0)
+            {
+                outside ??= new bool[arranged.Length];
+                outside[i] = true;
+            }
+            else if (arranged[i].Node.Scroll is not null && !arranged[i].Bounds.Contains(column, row))
+            {
+                missedDepth = arranged[i].Depth;
+            }
+        }
+
+        return outside;
     }
 
     /// <summary>

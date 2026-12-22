@@ -519,7 +519,9 @@ public class ScrollableList<TItem> : Widget where TItem : IRowLayout
     /// <summary>
     /// Resolves a MOUSE-PIXEL point against the arranged row trees, invoking the matched leaf's
     /// <c>OnClick</c> and returning its hit -- for inline buttons ON a row (a delete affordance, a
-    /// toggle). Null when nothing clickable sits under the point.
+    /// toggle). Null when nothing clickable sits under the point, except that a point on a disabled field, or in a
+    /// disabled container, of a row with no hit of its own gives a <see cref="HitResult.ChromeHit"/> and runs no click
+    /// (see <see cref="CellLayout.HitTest"/>).
     /// <para>
     /// Cursor movement is NOT this method's job: <see cref="HandleMouse"/> already moves the cursor on a
     /// press, so a host wanting "clicking a row selects it, and selecting has a side effect" acts on
