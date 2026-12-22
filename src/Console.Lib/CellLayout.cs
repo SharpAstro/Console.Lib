@@ -893,8 +893,9 @@ public static class CellLayout
     /// <summary>
     /// Reverse-order (top-most wins) hit test in cell coordinates: invokes the matched leaf's
     /// <see cref="Layout.Content.OnClick"/> and returns its <see cref="Layout.Content.Hit"/>, or null. A node that is disabled, or
-    /// stands in one that is, runs no click, and a field there is no field: a hit of the node's own is returned for it, else a
-    /// <see cref="HitResult.ChromeHit"/>, so the press goes no further and runs no click behind the field.
+    /// stands in one that is, runs no click, and a field there is no field: a hit of the node's own is returned for it. With
+    /// none, a disabled field, and any cell of a node with a <see cref="Layout.Node.DisabledReason"/> of its own, gives a
+    /// <see cref="HitResult.ChromeHit"/>, so the press goes no further and runs no click behind it.
     /// </summary>
     public static HitResult? HitTest(ImmutableArray<Layout.ArrangedNode<int>> arranged, int column, int row,
         InputModifier modifiers = InputModifier.None)
@@ -925,8 +926,9 @@ public static class CellLayout
                 return hit;
             }
 
-            // A disabled field swallows the press, as CellInputSurface does: going on would run the click of the row behind it.
-            if (isDisabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput })
+            // A node that declares itself disabled swallows the press anywhere in its rect, and so does a disabled field, as
+            // CellInputSurface does: going on would run the click of the row behind it.
+            if (node.IsDisabled || (isDisabled && node is Layout.Node.Leaf { Content: Layout.Content.TextInput }))
             {
                 return new HitResult.ChromeHit();
             }

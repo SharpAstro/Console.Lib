@@ -365,6 +365,26 @@ public class CellLayoutTextInputTests
         clicked.ShouldBe(0, "the field swallows the press");
     }
 
+    [Theory]
+    [InlineData(1)] // the label beside the field
+    [InlineData(10)] // the container's own room, past both of them
+    public void APressElsewhereInADisabledContainer_RunsNoClickOfTheRowBehindIt(int column)
+    {
+        var clicked = 0;
+        var inner = Layout.Builder.HStack(
+            Layout.Builder.Text("name", 1f).WFixed(4).HFixed(1),
+            Layout.Builder.TextInput(new TextInputState(), 1f).WFixed(4).HFixed(1)).WFixed(12).HFixed(1).Disabled("no");
+        var tree = Layout.Builder.HStack(inner).RowH(1).WStar()
+            .Clickable(new HitResult.ButtonHit("row"), _ => clicked++);
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, 16, 1), CellMeasureContext.CellAuthored);
+
+        CellLayout.HitTest(arranged, column, 0).ShouldBeOfType<HitResult.ChromeHit>();
+        clicked.ShouldBe(0, "the disabled container swallows the press");
+
+        CellLayout.HitTest(arranged, 14, 0).ShouldBe(new HitResult.ButtonHit("row"));
+        clicked.ShouldBe(1, "beside the container the row is pressed as ever");
+    }
+
     // ---- Hit testing ----
 
     /// <summary>
