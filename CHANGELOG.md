@@ -9,6 +9,19 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 7.3
+
+**A text field inside a disabled node is disabled with it, as DIR.Lib 14.7 has it on pixels.** Takes SharpAstro.DIR 14.7.
+
+- `CellInputSurface` registers no field for a `Content.TextInput` under `.Disabled(reason)`, its own or a container's: no press, Tab,
+  shortcut or `FocusOnOpen` gives it the keyboard, and one that had the keyboard gives it up after that frame. Before, it could be
+  typed in. It marks the nodes it painted with `ArrangedNode<T>.IsDisabled`, so a shortcut inside a disabled container does not fire.
+- `CellLayout` draws such a field at rest (no caret, no selection) in `TextInputColors.DisabledOver`'s colours; over the terminal's
+  own background, whose colour is not known, its fill stays and only its text is dimmed. The text and icons of a disabled node are
+  drawn as before: nothing else is dimmed on a cell surface.
+- `CellLayout.HitTest` no longer runs the click of a node that is disabled or stands in one that is (it still returns its hit), and
+  `CellLayout.TextInputs` leaves a disabled field out.
+
 ## 7.2
 
 **Dependencies only: SharpAstro.DIR 14.5, SharpAstro.Fonts 3.2 and the Codecs packages at 4.7.** Fonts 3.2's

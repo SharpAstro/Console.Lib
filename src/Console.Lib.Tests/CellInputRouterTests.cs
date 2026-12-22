@@ -123,6 +123,70 @@ public class CellInputRouterTests
         host.Focus.Current.ShouldBeSameAs(second);
     }
 
+    // A field under a DisabledReason, its own or its row's (DIR.Lib 14.7): no field to the router, as on the pixel surface.
+    private static Layout.Node DisabledField(TextInputState state, bool byItsRow)
+        => byItsRow
+            ? Layout.Builder.HStack(Field(state)).RowH(1).WStar().Disabled("not while a run is on")
+            : Field(state).Disabled("not while a run is on");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldInADisabledNodeTakesNoPressAndNoTab(bool byItsRow)
+    {
+        var host = new Host();
+        TextInputState first = new(), off = new() { Text = "42" }, last = new();
+        host.Frame(Layout.Builder.VStack(Field(first), DisabledField(off, byItsRow), Field(last)));
+
+        host.Press(3, 1).ShouldBeTrue();
+        host.Focus.Current.ShouldBeNull();
+        host.Fallback.ShouldBeEmpty("a press on it is swallowed, never the page's behind it");
+
+        host.Press(3, 0);
+        host.Focus.Current.ShouldBeSameAs(first, "premise: an enabled field takes the press");
+        host.Key(InputKey.Tab);
+        host.Focus.Current.ShouldBeSameAs(last);
+        host.Key(InputKey.Tab);
+        host.Focus.Current.ShouldBeSameAs(first);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldDisabledWhileItHadTheKeyboardGivesItUp(bool byItsRow)
+    {
+        var host = new Host();
+        var field = new TextInputState { Text = "1", CursorPos = 1 };
+        host.Frame(Layout.Builder.VStack(Field(field)));
+        host.Press(3, 0);
+        host.Typed(InputKey.D2, "2");
+        field.Text.ShouldBe("12", "premise: it is being typed in");
+
+        host.Frame(Layout.Builder.VStack(DisabledField(field, byItsRow)));
+        host.Router.AfterPaint();
+
+        host.Focus.Current.ShouldBeNull();
+        host.Typed(InputKey.D3, "3");
+        field.Text.ShouldBe("12");
+    }
+
+    [Fact]
+    public void AShortcutInsideADisabledPanelDoesNotFire()
+    {
+        var host = new Host();
+        var ran = 0;
+        var go = Layout.Builder.Text("go", 1f).RowH(1).WStar()
+            .Clickable(new HitResult.ButtonHit("go"), _ => ran++).WithShortcut(InputKey.G, InputModifier.Ctrl);
+
+        host.Frame(Layout.Builder.VStack(go).Disabled("not while a run is on"));
+        host.Key(InputKey.G, InputModifier.Ctrl).ShouldBeFalse();
+        ran.ShouldBe(0);
+
+        host.Frame(Layout.Builder.VStack(Layout.Builder.Text("off", 1f).RowH(1).WStar().Disabled("not while a run is on"), go));
+        host.Key(InputKey.G, InputModifier.Ctrl).ShouldBeTrue("the row above it is disabled, not this one");
+        ran.ShouldBe(1);
+    }
+
     [Fact]
     public void APixelCoordinateMousePressMappedThroughToCellInputEventFocusesTheField()
     {

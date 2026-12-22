@@ -79,6 +79,22 @@ public class CellLayoutTextInputTests
         return (buffer, viewport);
     }
 
+    /// <summary>One field under a disabled reason, its own or its row's, over <paramref name="panel"/> when there is one.</summary>
+    private static (CellBuffer Buffer, CaretRecordingViewport Viewport) PaintDisabled(TextInputState state, bool byItsRow, RGBAColor32? panel)
+    {
+        var buffer = new CellBuffer { ColorMode = ColorMode.TrueColor };
+        buffer.Resize(8, 1);
+        var viewport = new CaretRecordingViewport(buffer, 8, 1);
+        var field = Layout.Builder.TextInput(state, 1f).RowH(1).WStar();
+        var row = byItsRow
+            ? Layout.Builder.HStack(field).RowH(1).WStar().Disabled("no")
+            : Layout.Builder.HStack(field.Disabled("no")).RowH(1).WStar();
+        var tree = Layout.Builder.VStack(row);
+        CellLayout.Paint(viewport,
+            Layout.Engine.Arrange(panel is { } fill ? tree.Bg(fill) : tree, new Rect<int>(0, 0, 8, 1), CellMeasureContext.CellAuthored));
+        return (buffer, viewport);
+    }
+
     private static string RowText(CellBuffer buffer, int width, int row = 0)
     {
         var chars = new char[width];
@@ -275,6 +291,62 @@ public class CellLayoutTextInputTests
             Layout.Engine.Arrange(tree, new Rect<int>(0, 0, 8, 1), CellMeasureContext.CellAuthored));
 
         buffer.BackAt(0, 0).Style.Background.ShouldBe(mine.Background);
+    }
+
+    // ---- Inside a disabled node (DIR.Lib 14.7) ----
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADisabledField_IsDimmedAndDrawnAtRest(bool byItsRow)
+    {
+        // Disabled while it has the keyboard and a selection: this frame still finds it focused, and must not draw it so.
+        var state = Focused(new TextInputState { Text = "abcdef" });
+        state.SelectionAnchor = 1;
+        state.CursorPos = 4;
+        var panel = new RGBAColor32(20, 20, 20, 255);
+
+        var (buffer, viewport) = PaintDisabled(state, byItsRow, panel);
+
+        var dimmed = Palette.DisabledOver(panel);
+        for (var column = 0; column < 8; column++)
+        {
+            buffer.BackAt(column, 0).Style.Background.ShouldBe(dimmed.Background, $"column {column}: no focused fill and no selection");
+        }
+
+        buffer.BackAt(0, 0).Style.Foreground.ShouldBe(dimmed.Text);
+        RowText(buffer, 8).ShouldBe("abcdef  ");
+        viewport.Caret.ShouldBeNull();
+    }
+
+    [Fact]
+    public void ADisabledField_OverTheTerminalsOwnBackground_KeepsItsFill()
+    {
+        // Nothing is painted beneath it, so what is there is the terminal's own colour, which is not known: half way to black would
+        // be a guess that a light terminal gets wrong.
+        var (buffer, _) = PaintDisabled(new TextInputState { Text = "abc" }, byItsRow: true, panel: null);
+
+        buffer.BackAt(0, 0).Style.Background.ShouldBe(Palette.Background);
+        buffer.BackAt(0, 0).Style.Foreground.ShouldBe(Palette.DisabledOver(Palette.Background).Text);
+    }
+
+    [Fact]
+    public void ADisabledField_IsNoFieldToTheReadersOfTheTree()
+    {
+        TextInputState on = new(), off = new();
+        var clicked = 0;
+        var tree = Layout.Builder.VStack(
+            Layout.Builder.TextInput(on, 1f).RowH(1).WStar(),
+            Layout.Builder.HStack(
+                Layout.Builder.TextInput(off, 1f).WFixed(4).HFixed(1),
+                Layout.Builder.Text("go", 1f).WFixed(4).HFixed(1).Clickable(new HitResult.ButtonHit("go"), _ => clicked++)).RowH(1).WStar().Disabled("no"));
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, 8, 2), CellMeasureContext.CellAuthored);
+
+        CellLayout.TextInputs(arranged).ShouldBe([on]);
+        CellLayout.HitTest(arranged, 1, 0).ShouldBeOfType<HitResult.TextInputHit>().Input.ShouldBeSameAs(on);
+        CellLayout.HitTest(arranged, 1, 1).ShouldBeNull();
+        CellLayout.HitTest(arranged, 5, 1).ShouldBe(new HitResult.ButtonHit("go"));
+        clicked.ShouldBe(0, "the button is found there, and its click does not run");
     }
 
     // ---- Hit testing ----
