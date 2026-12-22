@@ -21,8 +21,9 @@ changed and why.
 - `CellLayout` draws such a field at rest (no caret, no selection) in `TextInputColors.DisabledOver`'s colours; over the terminal's
   own background, whose colour is not known, its fill stays and only its text is dimmed. The text and icons of a disabled node are
   drawn as before: nothing else is dimmed on a cell surface.
-- `CellLayout.HitTest` no longer runs the click of a node that is disabled or stands in one that is (it still returns its hit), and
-  `CellLayout.TextInputs` leaves a disabled field out.
+- `CellLayout.HitTest` no longer runs the click of a node that is disabled or stands in one that is (it still returns its hit). A
+  press on a disabled field with no hit of its own returns a `ChromeHit` and runs no click of the row behind it. `CellLayout.TextInputs`
+  leaves a disabled field out.
 
 ## 7.2
 
