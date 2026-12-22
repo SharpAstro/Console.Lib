@@ -344,9 +344,25 @@ public class CellLayoutTextInputTests
 
         CellLayout.TextInputs(arranged).ShouldBe([on]);
         CellLayout.HitTest(arranged, 1, 0).ShouldBeOfType<HitResult.TextInputHit>().Input.ShouldBeSameAs(on);
-        CellLayout.HitTest(arranged, 1, 1).ShouldBeNull();
+        CellLayout.HitTest(arranged, 1, 1).ShouldBeOfType<HitResult.ChromeHit>();
         CellLayout.HitTest(arranged, 5, 1).ShouldBe(new HitResult.ButtonHit("go"));
         clicked.ShouldBe(0, "the button is found there, and its click does not run");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APressOnADisabledField_RunsNoClickOfTheRowBehindIt(bool byAnInnerContainer)
+    {
+        var clicked = 0;
+        var field = Layout.Builder.TextInput(new TextInputState(), 1f).WStar().HFixed(1);
+        var inner = byAnInnerContainer ? Layout.Builder.HStack(field).WStar().HFixed(1).Disabled("no") : field.Disabled("no");
+        var tree = Layout.Builder.HStack(inner).RowH(1).WStar()
+            .Clickable(new HitResult.ButtonHit("row"), _ => clicked++);
+        var arranged = Layout.Engine.Arrange(tree, new Rect<int>(0, 0, 8, 1), CellMeasureContext.CellAuthored);
+
+        CellLayout.HitTest(arranged, 3, 0).ShouldBeOfType<HitResult.ChromeHit>();
+        clicked.ShouldBe(0, "the field swallows the press");
     }
 
     // ---- Hit testing ----
