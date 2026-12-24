@@ -27,6 +27,13 @@ changed and why.
 - `CellLayout.HitTest` clips to `Scroll` viewports, as `Paint` does: a node scrolled out of view takes no press from what is
   visible where its arranged rect lies.
 
+**imgcat: a split opens where the caller's keyboard is, or not at all.** Starting imgcat takes seconds on a busy machine, and Windows
+Terminal splits the tab the person has gone to by then.
+
+- `--pane --if-focused <file>` splits only while the file says `focused`, read right before the split; else the images wait for the next
+  `--pane`, and the exit code is 3.
+- `--pane` prints `split` where it opened one, and `--close` closes this pane's viewer (4 where none is open).
+
 ## 7.2
 
 **Dependencies only: SharpAstro.DIR 14.5, SharpAstro.Fonts 3.2 and the Codecs packages at 4.7.** Fonts 3.2's
