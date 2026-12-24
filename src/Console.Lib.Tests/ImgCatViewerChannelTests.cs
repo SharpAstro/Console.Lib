@@ -49,6 +49,22 @@ public class ImgCatViewerChannelTests
     }
 
     [Fact]
+    public void Send_TakesThePlaceOfWhatWasSentBefore()
+    {
+        var channel = new ViewerChannel($"test-{Guid.NewGuid()}");
+        try
+        {
+            channel.Send(["a.png"]);
+            channel.Send(["b.png"]);
+            channel.Read().Files.ShouldBe(["b.png"]);
+        }
+        finally
+        {
+            channel.Forget();
+        }
+    }
+
+    [Fact]
     public void AskToClose_IsAListWithNothingInIt_WhichIsNotTheSameAsNoList()
     {
         var channel = new ViewerChannel($"test-{Guid.NewGuid()}");

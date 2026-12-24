@@ -27,7 +27,7 @@ internal static class Program
           imgcat --ring                ring this pane's bell: Windows Terminal marks a tab that is not in front with it
 
         Exit codes: 0 done, 1 failed, 2 wrong usage, 3 this tab is not in front (--front; --if-front and --if-focused, which
-        keep the images for the next --pane), 4 no viewer is open (--add, --close).
+        then open no split; the next --pane replaces the images, so pass these again), 4 no viewer is open (--add, --close).
 
         In the viewer: n and p, Page Down and Page Up, or the wheel with Alt (or Shift, where the terminal passes it on; Windows
         Terminal does not) the next and previous image, f fit, 1 one to one, + and - or the wheel zoom, arrows or a drag

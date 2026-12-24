@@ -9,6 +9,15 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 Breaking changes carry their migration steps in [MIGRATION.md](MIGRATION.md); this file says what
 changed and why.
 
+## 7.4
+
+**imgcat: a split opens where the caller's keyboard is, or not at all.** Starting imgcat takes seconds on a busy machine, and Windows
+Terminal splits the tab the person has gone to by then.
+
+- `--pane --if-focused <file>` splits only while the file says `focused`, read right before the split; else the exit code is 3 and no split
+  opens. The next `--pane` replaces the list of images, so the caller passes them again.
+- `--pane` prints `split` where it opened one, and `--close` closes this pane's viewer (4 where none is open).
+
 ## 7.3
 
 **A text field inside a disabled node is disabled with it, as DIR.Lib 14.7 has it on pixels.** Takes SharpAstro.DIR 14.7.
@@ -26,13 +35,6 @@ changed and why.
   and runs no click of the row behind it. `CellLayout.TextInputs` leaves a disabled field out.
 - `CellLayout.HitTest` clips to `Scroll` viewports, as `Paint` does: a node scrolled out of view takes no press from what is
   visible where its arranged rect lies.
-
-**imgcat: a split opens where the caller's keyboard is, or not at all.** Starting imgcat takes seconds on a busy machine, and Windows
-Terminal splits the tab the person has gone to by then.
-
-- `--pane --if-focused <file>` splits only while the file says `focused`, read right before the split; else the images wait for the next
-  `--pane`, and the exit code is 3.
-- `--pane` prints `split` where it opened one, and `--close` closes this pane's viewer (4 where none is open).
 
 ## 7.2
 
