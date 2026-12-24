@@ -40,12 +40,14 @@ For programs that show images while you may be somewhere else:
 
 | | |
 |---|---|
-| `--pane --if-front <image>...` | splits only while this tab is in front, where the split would land; else keeps the images and exits with 3 |
+| `--pane --if-front <image>...` | splits only while this tab is in front, where the split would land; else opens no split and exits with 3 |
 | `--pane --if-focused <file> <image>...` | splits only while the file says `focused`, read right before the split; else as `--if-front`. For a program that knows whether its pane has the keyboard |
 | `--add <image>...` | adds to the open viewer, which stays at the image it shows; exits with 4 when none is open |
 | `--front` | exits with 0 when this tab is in front, else with 3 |
 | `--close` | closes this pane's viewer; exits with 4 when none is open |
 | `--ring` | rings this pane's bell, which marks its tab |
+
+Every `--pane` replaces the list of images, so after an exit code of 3 pass those images again, with any new ones.
 
 ## Colours
 
