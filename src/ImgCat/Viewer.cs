@@ -87,6 +87,12 @@ internal sealed class Viewer
         if (_channel.Stamp != _stamp)
         {
             var (files, stamp) = _channel.Read();
+            if (files.Length == 0 && stamp != default)
+            {
+                _done = true;
+                return;
+            }
+
             if (files.Length > 0)
             {
                 // Images added at the end do not take the one that is being looked at away.

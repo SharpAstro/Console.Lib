@@ -29,6 +29,19 @@ internal static class TerminalTab
             && (own.Window == front || own.Window == 0) && SameTitle(TextOf(front), own.Title);
     }
 
+    /// <summary>Whether a program that knows has written <c>focused</c> into this file. No file, or one that is being written: no.</summary>
+    public static bool SaysFocused(string file)
+    {
+        try
+        {
+            return File.Exists(file) && File.ReadAllText(file).Trim() == "focused";
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Rings the pane's bell, whoever draws in it: a BEL of its own changes nothing on the screen.</summary>
     public static bool Ring()
     {
