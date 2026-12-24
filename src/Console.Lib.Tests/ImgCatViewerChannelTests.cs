@@ -49,6 +49,52 @@ public class ImgCatViewerChannelTests
     }
 
     [Fact]
+    public void AskToClose_IsAListWithNothingInIt_WhichIsNotTheSameAsNoList()
+    {
+        var channel = new ViewerChannel($"test-{Guid.NewGuid()}");
+        try
+        {
+            channel.Read().Stamp.ShouldBe(default);
+            channel.Send(["a.png"]);
+            channel.AskToClose();
+            var (files, stamp) = channel.Read();
+            files.ShouldBeEmpty();
+            stamp.ShouldNotBe(default);
+
+            // Images sent after that are shown, by the next viewer or by one that has not looked yet.
+            channel.Send(["b.png"]);
+            channel.Read().Files.ShouldBe(["b.png"]);
+        }
+        finally
+        {
+            channel.Forget();
+        }
+
+        channel.Read().Stamp.ShouldBe(default);
+    }
+
+    [Theory]
+    [InlineData("focused", true)]
+    [InlineData("focused\n", true)]
+    [InlineData("blurred", false)]
+    [InlineData("unknown", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void SaysFocused_IsWhatTheFileSays_AndNoFileSaysNo(string? text, bool expected)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"imgcat-test-{Guid.NewGuid()}");
+        try
+        {
+            if (text is not null) File.WriteAllText(file, text);
+            TerminalTab.SaysFocused(file).ShouldBe(expected);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void Self_IsTheProgramsFile_OrTheHostWithItsDll()
     {
         var (folder, tool) = (Path.Combine("x", "tools"), Path.Combine("x", "imgcat.exe"));

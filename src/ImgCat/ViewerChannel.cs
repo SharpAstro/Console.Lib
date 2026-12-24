@@ -52,7 +52,11 @@ internal sealed class ViewerChannel(string name)
         if (files.Except(sent, StringComparer.OrdinalIgnoreCase).ToArray() is { Length: > 0 } more) Send([.. sent, .. more]);
     }
 
-    /// <summary>The images last sent, and a stamp that changes when some are sent again.</summary>
+    /// <summary>Asks the channel's viewer to close, by a list with nothing in it.</summary>
+    public void AskToClose() => Send([]);
+
+    /// <summary>The images last sent, and a stamp that changes when some are sent again. No images with a stamp: the viewer is asked
+    /// to close. With none: there is no list, or it is being replaced.</summary>
     public (string[] Files, DateTime Stamp) Read()
     {
         try
