@@ -118,8 +118,21 @@ public sealed class MarkdownRendererTests
         {
             drawn.ShouldContain(words);
         }
-        MarkdownRenderer.RenderLines("a\r\nb\n\n```\n\tc\n```", 80, ColorMode.TrueColor)
-            .ShouldBe(MarkdownRenderer.RenderLines("a\nb\n\n```\n\tc\n```", 80, ColorMode.TrueColor));
+    }
+
+    /// <summary>Markdown has three line ends, and a document reads the same with each of them.</summary>
+    [Theory]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public void ADocumentReadsTheSameWithEachLineEnd(string end)
+    {
+        const string document = "# Title\n\nfirst\nline\n\n- a\n- b\n\n```\n\tcode 1\ncode 2\n```\n\n| h |\n|---|\n| c |\n";
+
+        var drawn = MarkdownRenderer.RenderLines(document.Replace("\n", end), 80, ColorMode.TrueColor);
+
+        drawn.ShouldBe(MarkdownRenderer.RenderLines(document, 80, ColorMode.TrueColor));
+        drawn.Count.ShouldBeGreaterThan(8);
+        VtText.Words(document.Replace("\n", end), lines: true).ShouldBe(document.Replace("\n", end == "\r" ? "\n" : end));
     }
 
     // ── Bare addresses (DIR.Lib 12.2 MdLink.IsAutolink) ───────────────
