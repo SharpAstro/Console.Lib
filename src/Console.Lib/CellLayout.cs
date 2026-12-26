@@ -1636,7 +1636,7 @@ public static class CellLayout
             return;
         }
 
-        var s = text.Value;
+        var s = WordsOnly(text.Value);
         if (s.Length > maxW)
         {
             s = Ellipsize(s, maxW, text.Trim);
@@ -1695,5 +1695,21 @@ public static class CellLayout
             attribute += "\e[1m";
         }
         viewport.Write($"{open}{new VtStyle(ink ?? text.Color, under).Apply(mode)}{attribute}{s}{VtStyle.Reset}{close}");
+    }
+
+    // A text node holds words, and nothing in them is for the terminal to act on: a control character, the escape that
+    // begins a sequence among them, is a blank. So the text keeps the length it was measured with.
+    private static string WordsOnly(string value)
+    {
+        var words = value.AsSpan();
+        return words.IndexOfAnyInRange('\u0000', '\u001f') < 0 && words.IndexOfAnyInRange('\u007f', '\u009f') < 0
+            ? value
+            : string.Create(value.Length, value, static (to, from) =>
+            {
+                for (var i = 0; i < to.Length; i++)
+                {
+                    to[i] = char.IsControl(from[i]) ? ' ' : from[i];
+                }
+            });
     }
 }

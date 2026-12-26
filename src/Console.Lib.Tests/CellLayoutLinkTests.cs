@@ -178,6 +178,24 @@ public class CellLayoutLinkTests
         buffer.LastFlushOpaqueCells.ShouldBe(0, "…and does not reach the terminal by bypassing the diff");
     }
 
+    /// <summary>
+    /// A text's own words make no link, no colour and no new line, whatever they hold: a control character is a blank. What
+    /// the node itself states stays, and a text that opens a link and leaves it open changes nothing about the next one.
+    /// </summary>
+    [Fact]
+    public void WhatATextHolds_IsDrawnAndNotActedOn()
+    {
+        var tree = Layout.Builder.VStack(
+            Text("a\e]8;;file:///x\ab").RowH(1), Text("c\e[31md\ne").RowH(1), Text("f\tg\u009bh").Clickable(new HitResult.LinkHit(Target)).RowH(1), Text("i").RowH(1));
+
+        var buffer = Paint(tree, 24, 4, ColorMode.TrueColor);
+
+        var rows = Enumerable.Range(0, 4).Select(y => Enumerable.Range(0, 24).Select(x => buffer.BackAt(x, y)).ToArray()).ToArray();
+        rows.Select(r => string.Concat(r.Select(c => c.Glyph)).TrimEnd()).ShouldBe(["a ]8;;file:///x b", "c [31md e", "f g h", "i"]);
+        rows.Select(r => string.Join(' ', r.Select(c => c.Link).OfType<string>().Distinct())).ShouldBe(["", "", Target, ""]);
+        rows.SelectMany(r => r).Where(c => c.Glyph != ' ').Select(c => c.Style).Distinct().ShouldHaveSingleItem();
+    }
+
     private sealed class NullSink : ICellSink
     {
         public void MoveTo(int column, int row) { }

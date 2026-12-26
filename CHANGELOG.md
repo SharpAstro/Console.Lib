@@ -18,9 +18,12 @@ Terminal splits the tab the person has gone to by then.
   opens. The next `--pane` replaces the list of images, so the caller passes them again.
 - `--pane` prints `split` where it opened one, and `--close` closes this pane's viewer (4 where none is open).
 
-Later in 7.4: `MarkdownOutput.LoadLocalImage` reads files of this computer only, as its description says of the network. A picture that a
-document names on a network share (`\\server\share\a.png`) shows its alt text; one beside a document that itself lies on a share is
-still read.
+Later in 7.4, two places that take words from elsewhere:
+
+- `MarkdownOutput.LoadLocalImage` reads files of this computer only, as its description says of the network. A picture that a document
+  names on a network share (`\\server\share\a.png`) shows its alt text; one beside a document that itself lies on a share is still read.
+- `CellLayout` draws a `Content.Text` as words: a control character in it is a blank, so an escape sequence, a tab or a new line in a
+  title is not acted on. What the node states itself (its colours, its weight, its `LinkHit`) is as before.
 
 ## 7.3
 
