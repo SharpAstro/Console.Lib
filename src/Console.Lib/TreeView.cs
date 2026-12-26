@@ -91,7 +91,7 @@ public sealed class TreeView<TItem> : Widget where TItem : class, ITreeNode<TIte
         return this;
     }
 
-    public TreeView<TItem> Header(string text)             { _header = text;       return this; }
+    public TreeView<TItem> Header(string text)             { _header = VtText.Words(text); return this; }
     public TreeView<TItem> HeaderStyle(VtStyle s)          { _headerStyle = s;     return this; }
     public TreeView<TItem> EmptyStyle(VtStyle s)           { _emptyStyle = s;      return this; }
     public TreeView<TItem> ScrollBarStyle(VtStyle s)       { _scrollBarStyle = s;  return this; }

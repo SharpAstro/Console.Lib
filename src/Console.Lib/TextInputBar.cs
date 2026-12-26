@@ -20,7 +20,7 @@ public class TextInputBar(ITerminalViewport viewport) : Widget(viewport)
     public TextInputState? State { get; set; }
 
     /// <summary>Sets the label shown before the input field.</summary>
-    public TextInputBar Label(string label) { _label = label; return this; }
+    public TextInputBar Label(string label) { _label = VtText.Words(label); return this; }
 
     /// <summary>Sets the style for the input field text.</summary>
     public TextInputBar Style(VtStyle style) { _style = style; return this; }
@@ -49,7 +49,7 @@ public class TextInputBar(ITerminalViewport viewport) : Widget(viewport)
         if (!TrySetCursorPosition(Viewport, 0, 0)) return;
 
         var colorMode = Viewport.ColorMode;
-        var text = State?.Text ?? "";
+        var text = VtText.Words(State?.Text ?? "");
         var cursorPos = State is not null ? Math.Clamp(State.CursorPos, 0, text.Length) : 0;
 
         var before = text[..cursorPos];
