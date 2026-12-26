@@ -286,7 +286,7 @@ internal sealed class Viewer
             output.Write("\e[0m\e[2J");
         }
 
-        output.Write($"\e[0m\e[{size.Height};1H\e[2K\e[2m{VtText.Clip(StatusLine(place, area), Math.Max(1, size.Width - 1))}\e[0m\e[?2026l");
+        output.Write($"\e[0m\e[{size.Height};1H\e[2K\e[2m{VtText.Clip(VtText.Words(StatusLine(place, area)), Math.Max(1, size.Width - 1))}\e[0m\e[?2026l");
         _size = size;
 
         _terminal.Flush();

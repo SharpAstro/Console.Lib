@@ -201,7 +201,7 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     private void AppendLine(StringBuilder sb, int line, int cursorLine, int cursorCol, int contentWidth, ColorMode colorMode)
     {
         if (contentWidth <= 0) return;
-        var lineText = State!.GetLine(line);
+        var lineText = VtText.Words(State!.GetLine(line));
 
         // Cursor in *bytes* — convert to char offset for slicing the decoded
         // string. ASCII (the common case) makes this a no-op.
@@ -540,7 +540,7 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
                 var lineStart = buffer.LineStart(lineIdx);
                 var caretChar = lineIdx == caretLine && selStart < 0 && _caret is null ? caret - lineStart : -1;
                 sb.Append(fillStyle);
-                AppendEditorLine(sb, buffer.GetLine(lineIdx), lineStart, caretChar, selStart, selEnd, contentWidth);
+                AppendEditorLine(sb, VtText.Words(buffer.GetLine(lineIdx)), lineStart, caretChar, selStart, selEnd, contentWidth);
                 sb.Append(VtStyle.Reset);
             }
             else

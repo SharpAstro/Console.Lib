@@ -28,6 +28,9 @@ Later in 7.4, the places that take words from elsewhere:
 - `MarkdownRenderer`, and with it `MarkdownWidget` and mdcat, does the same with a document: every escape in what it gives is its own. Line
   ends and tabs are read as before.
 - `Osc8.Open` percent-encodes a control character in a link's target, so whatever a document names there is one link's target.
+- The widgets that draw one line do it as well: `TextBar` (both texts), `TextInputBar` (label and value), `TextArea`, the headers of
+  `ScrollableList` and `TreeView`, `SoftText` (a span's look is its `Style`), and imgcat's status line. A new line in a bar's text is a
+  blank of that bar, and a tab in a document's line takes the one cell that the caret counts for it.
 
 ## 7.3
 

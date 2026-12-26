@@ -59,12 +59,12 @@ public static class SoftRenderer
                 foreach (var span in line.Spans)
                 {
                     if (remaining <= 0) break;
-                    int take = Math.Min(span.Text.Length, remaining);
+                    var words = VtText.Words(span.Text);
+                    int take = Math.Min(words.Length, remaining);
                     if (span.Style is { } st)
                     {
                         sb.Append(st.Apply(mode));
-                        if (take == span.Text.Length) sb.Append(span.Text);
-                        else sb.Append(span.Text, 0, take);
+                        sb.Append(words, 0, take);
                         // Restore background so any following padding/span on
                         // this row keeps the cell background colour.
                         if (background.HasValue) sb.Append(bg);
@@ -72,8 +72,7 @@ public static class SoftRenderer
                     }
                     else
                     {
-                        if (take == span.Text.Length) sb.Append(span.Text);
-                        else sb.Append(span.Text, 0, take);
+                        sb.Append(words, 0, take);
                     }
                     remaining -= take;
                 }

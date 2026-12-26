@@ -285,7 +285,7 @@ public class ScrollableList<TItem> : Widget where TItem : IRowLayout
         return this;
     }
 
-    public ScrollableList<TItem> Header(string text) { _header = text; return this; }
+    public ScrollableList<TItem> Header(string text) { _header = VtText.Words(text); return this; }
     public ScrollableList<TItem> HeaderStyle(VtStyle style) { _headerStyle = style; return this; }
     public ScrollableList<TItem> EmptyStyle(VtStyle style) { _emptyStyle = style; return this; }
     public ScrollableList<TItem> ScrollBarStyle(VtStyle style) { _scrollBarStyle = style; return this; }

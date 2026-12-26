@@ -3,6 +3,7 @@ namespace Console.Lib;
 /// <summary>
 /// Single-line widget with left-aligned text and optional right-aligned text. A caller editing text
 /// inside that left string can park the terminal's real cursor in it with <see cref="Caret"/>.
+/// Both texts are words (<see cref="VtText.Words"/>): <see cref="Style"/> is the bar's only escape.
 /// </summary>
 public class TextBar(ITerminalViewport viewport) : Widget(viewport)
 {
@@ -13,8 +14,8 @@ public class TextBar(ITerminalViewport viewport) : Widget(viewport)
     private CaretStyle _caretStyle = CaretStyle.BlinkingBar;
     private bool _ownsCaret;
 
-    public TextBar Text(string text) { _text = text; return this; }
-    public TextBar RightText(string text) { _rightText = text; return this; }
+    public TextBar Text(string text) { _text = VtText.Words(text); return this; }
+    public TextBar RightText(string text) { _rightText = VtText.Words(text); return this; }
     public TextBar Style(VtStyle style) { _style = style; return this; }
 
     /// <summary>

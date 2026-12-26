@@ -36,8 +36,8 @@ public sealed record SoftLine(IReadOnlyList<SoftSpan> Spans, HAlign Align = HAli
 /// A logical block of text occupying <see cref="Width"/>×<see cref="Height"/>
 /// terminal cells. Each <see cref="SoftLine"/> is independently aligned and
 /// styled; lines shorter than <see cref="Width"/> are padded, longer lines
-/// are truncated at the visible boundary (VT escape sequences are not counted
-/// toward the visible width).
+/// are cut there. A span's text is words, a control character in it a blank:
+/// how it looks is its <see cref="SoftSpan.Style"/>.
 ///
 /// Useful when a widget needs to lay out a small rectangle of text with
 /// internal alignment — e.g. a table cell with header/value/footer rows, or
