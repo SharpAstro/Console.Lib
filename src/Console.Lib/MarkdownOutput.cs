@@ -223,8 +223,9 @@ public static class MarkdownOutput
     }
 
     /// <summary>
-    /// A local image file's bytes. Nothing is fetched over the network: remote (<c>http(s)://</c>) and <c>data:</c> URLs
-    /// return null, so the image falls back to its alt text. Relative paths resolve against <paramref name="baseDir"/>.
+    /// A local image file's bytes. Nothing is fetched over the network: remote (<c>http(s)://</c>) and <c>data:</c> URLs and
+    /// a path on a network share return null, so the image falls back to its alt text. Relative paths resolve against
+    /// <paramref name="baseDir"/>.
     /// </summary>
     public static byte[]? LoadLocalImage(string src, string baseDir)
     {
@@ -234,7 +235,8 @@ public static class MarkdownOutput
         }
         if (src.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || src.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            || src.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            || src.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            || IsNetworkPath(src))
         {
             return null;
         }
@@ -248,6 +250,10 @@ public static class MarkdownOutput
             return null;
         }
     }
+
+    // \\server\share\a.png with either slash, which on Windows is another computer's. A device path (\\?\, \??\) can name one too.
+    private static bool IsNetworkPath(string path) => OperatingSystem.IsWindows()
+        && (path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/' || path.StartsWith(@"\??\", StringComparison.Ordinal));
 
     /// <summary>
     /// A Markdown link's href as an OSC 8 target. A bare relative href (<c>docs/foo.md</c>, <c>LICENSE</c>) is not an

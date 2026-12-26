@@ -18,6 +18,10 @@ Terminal splits the tab the person has gone to by then.
   opens. The next `--pane` replaces the list of images, so the caller passes them again.
 - `--pane` prints `split` where it opened one, and `--close` closes this pane's viewer (4 where none is open).
 
+Later in 7.4: `MarkdownOutput.LoadLocalImage` reads files of this computer only, as its description says of the network. A picture that a
+document names on a network share (`\\server\share\a.png`) shows its alt text; one beside a document that itself lies on a share is
+still read.
+
 ## 7.3
 
 **A text field inside a disabled node is disabled with it, as DIR.Lib 14.7 has it on pixels.** Takes SharpAstro.DIR 14.7.

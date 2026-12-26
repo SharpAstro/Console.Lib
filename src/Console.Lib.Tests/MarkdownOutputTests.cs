@@ -82,6 +82,26 @@ public sealed class MarkdownOutputTests
         MarkdownOutput.LoadLocalImage("https://example.com/a.png", Path.GetTempPath()).ShouldBeNull();
         MarkdownOutput.LoadLocalImage("data:image/png;base64,AAAA", Path.GetTempPath()).ShouldBeNull();
         MarkdownOutput.LoadLocalImage("no-such-file.png", Path.GetTempPath()).ShouldBeNull();
+
+        var file = Path.Combine(Path.GetTempPath(), $"console-lib-{Guid.NewGuid():N}.png");
+        File.WriteAllBytes(file, [1, 2, 3]);
+        try
+        {
+            MarkdownOutput.LoadLocalImage(file, Path.GetTempPath()).ShouldBe([1, 2, 3]);
+            MarkdownOutput.LoadLocalImage(Path.GetFileName(file), Path.GetTempPath()).ShouldBe([1, 2, 3]);
+            if (OperatingSystem.IsWindows())
+            {
+                // The same file, by a path that begins as one on a network share does.
+                foreach (var start in new[] { @"\\?\", "//?/", @"\/?\", @"\??\" })
+                {
+                    MarkdownOutput.LoadLocalImage(start + file, Path.GetTempPath()).ShouldBeNull(start);
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]

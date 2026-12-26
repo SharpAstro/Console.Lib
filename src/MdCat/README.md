@@ -94,8 +94,8 @@ back to alt text.
 **No network support.** mdcat does **not** download images. Only **local files**
 are read — relative paths resolve against the markdown file's directory (or the
 current directory when reading from stdin). Remote `http(s)://` and `data:` URLs
-are never fetched and render as their alt text. Add `--no-color` / `--plain` (or
-set `NO_COLOR`) to force every image to alt text.
+and paths on a network share are never fetched and render as their alt text. Add
+`--no-color` / `--plain` (or set `NO_COLOR`) to force every image to alt text.
 
 ## Install
 
