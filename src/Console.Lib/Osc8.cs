@@ -19,8 +19,11 @@ public static class Osc8
     /// <summary>Closes the open hyperlink. An empty URI field is what OSC 8 defines as "no link".</summary>
     public const string Close = "\e]8;;\a";
 
-    /// <summary>Opens a hyperlink to <paramref name="url"/>, for text emitted as one contiguous run.</summary>
-    public static string Open(string url) => $"\e]8;;{url}\a";
+    /// <summary>
+    /// Opens a hyperlink to <paramref name="url"/>, for text emitted as one contiguous run. A target is often what a
+    /// document says, so a control character in it, which would end the sequence there, is percent-encoded.
+    /// </summary>
+    public static string Open(string url) => $"\e]8;;{Target(url)}\a";
 
     /// <summary>
     /// Opens a hyperlink carrying an <c>id=</c>, which is how OSC 8 says "these separate runs are one link".
@@ -31,7 +34,10 @@ public static class Osc8
     /// link. Visibly: hovering underlines only the fragment under the pointer instead of the whole path.
     /// </para>
     /// </summary>
-    public static string Open(string url, string id) => $"\e]8;id={id};{url}\a";
+    public static string Open(string url, string id) => $"\e]8;id={id};{Target(url)}\a";
+
+    private static string Target(string url) =>
+        url.Any(char.IsControl) ? string.Concat(url.Select(c => char.IsControl(c) ? Uri.EscapeDataString(c.ToString()) : c.ToString())) : url;
 
     /// <summary>
     /// Whether <paramref name="sequence"/>, one whole escape sequence, is an OSC 8, and if so whether it

@@ -223,9 +223,9 @@ public static class MarkdownOutput
     }
 
     /// <summary>
-    /// A local image file's bytes. Nothing is fetched over the network: remote (<c>http(s)://</c>) and <c>data:</c> URLs and
-    /// a path on a network share return null, so the image falls back to its alt text. Relative paths resolve against
-    /// <paramref name="baseDir"/>.
+    /// A local image file's bytes. Nothing is fetched over the network: remote (<c>http(s)://</c>) and <c>data:</c> URLs and,
+    /// on Windows, UNC and device paths return null, so the image falls back to its alt text. Relative paths resolve
+    /// against <paramref name="baseDir"/>.
     /// </summary>
     public static byte[]? LoadLocalImage(string src, string baseDir)
     {
@@ -236,7 +236,7 @@ public static class MarkdownOutput
         if (src.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
             || src.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             || src.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
-            || IsNetworkPath(src))
+            || IsNetworkPath(src, OperatingSystem.IsWindows()))
         {
             return null;
         }
@@ -251,8 +251,11 @@ public static class MarkdownOutput
         }
     }
 
-    // \\server\share\a.png with either slash, which on Windows is another computer's. A device path (\\?\, \??\) can name one too.
-    private static bool IsNetworkPath(string path) => OperatingSystem.IsWindows()
+    /// <summary>
+    /// Whether <paramref name="path"/> is spelled as a UNC path (<c>\\server\share\a.png</c>, with either slash), which on
+    /// Windows is another computer's file, or as a device path (<c>\\?\</c>, <c>\??\</c>), which can name one too.
+    /// </summary>
+    internal static bool IsNetworkPath(string path, bool windows) => windows
         && (path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/' || path.StartsWith(@"\??\", StringComparison.Ordinal));
 
     /// <summary>

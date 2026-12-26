@@ -89,10 +89,12 @@ public sealed class MarkdownOutputTests
         {
             MarkdownOutput.LoadLocalImage(file, Path.GetTempPath()).ShouldBe([1, 2, 3]);
             MarkdownOutput.LoadLocalImage(Path.GetFileName(file), Path.GetTempPath()).ShouldBe([1, 2, 3]);
-            if (OperatingSystem.IsWindows())
+            // The same file, by a path that begins as one on a network share does.
+            foreach (var start in new[] { @"\\?\", "//?/", @"\/?\", @"\??\" })
             {
-                // The same file, by a path that begins as one on a network share does.
-                foreach (var start in new[] { @"\\?\", "//?/", @"\/?\", @"\??\" })
+                MarkdownOutput.IsNetworkPath(start + file, windows: true).ShouldBeTrue(start);
+                MarkdownOutput.IsNetworkPath(start + file, windows: false).ShouldBeFalse(start);
+                if (OperatingSystem.IsWindows())
                 {
                     MarkdownOutput.LoadLocalImage(start + file, Path.GetTempPath()).ShouldBeNull(start);
                 }
@@ -102,6 +104,11 @@ public sealed class MarkdownOutputTests
         {
             File.Delete(file);
         }
+        foreach (var local in new[] { "a.png", "/a.png", @"\a.png", "docs//a.png", @"C:\a.png", "" })
+        {
+            MarkdownOutput.IsNetworkPath(local, windows: true).ShouldBeFalse(local);
+        }
+        MarkdownOutput.IsNetworkPath(@"\\server\share\a.png", windows: true).ShouldBeTrue();
     }
 
     [Fact]
