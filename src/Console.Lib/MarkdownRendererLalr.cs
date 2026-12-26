@@ -36,8 +36,9 @@ public static partial class MarkdownRenderer
         MarkdownImageOptions? images, Func<string, string>? linkResolver)
     {
         if (string.IsNullOrWhiteSpace(markdown)) return new List<string>();
-        return RenderBlocks(s_blockVisitor.Parse(markdown), width, breakLongWords, colorMode, theme, mathMode, mathFontPath,
-            images, linkResolver);
+        // Every escape in the result is the renderer's: what the document holds of them is words.
+        return RenderBlocks(s_blockVisitor.Parse(VtText.Words(markdown, lines: true)), width, breakLongWords, colorMode, theme,
+            mathMode, mathFontPath, images, linkResolver);
     }
 
     /// <summary>Renders already-parsed blocks, a blank line between each two; a test can hand it a block

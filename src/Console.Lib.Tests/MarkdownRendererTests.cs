@@ -102,6 +102,26 @@ public sealed class MarkdownRendererTests
         result.ShouldBe($"{oscOpen}{Underline}{Cyan}click{Reset}{oscClose}{Dim} (http://example.com){Reset}");
     }
 
+    /// <summary>What a document holds of escapes is words: each one in the result is the renderer's own. Tabs and line ends are read as before.</summary>
+    [Fact]
+    public void ADocumentsOwnEscapes_AreWords()
+    {
+        const string document = "one \e]0;title\atwo\r\nthree\r\n\r\n[link](https://x/\e]52;c;eA==\a)\n\n```\n\tcode\e[2J\u009b1m\n```\n\n| a |\n|---|\n| \e[31mcell |\n";
+
+        var drawn = string.Join('\n', MarkdownRenderer.RenderLines(document, 80, ColorMode.TrueColor));
+
+        foreach (var theirs in new[] { "\e]0;", "\e]52", "\e[2J", "\e[31mcell", "\u009b", "\r" })
+        {
+            drawn.ShouldNotContain(theirs);
+        }
+        foreach (var words in new[] { "one  ]0;title two", "three", "link", "https://x/ ]52;c;eA== ", "code [2J 1m", " [31mcell" })
+        {
+            drawn.ShouldContain(words);
+        }
+        MarkdownRenderer.RenderLines("a\r\nb\n\n```\n\tc\n```", 80, ColorMode.TrueColor)
+            .ShouldBe(MarkdownRenderer.RenderLines("a\nb\n\n```\n\tc\n```", 80, ColorMode.TrueColor));
+    }
+
     // ── Bare addresses (DIR.Lib 12.2 MdLink.IsAutolink) ───────────────
     // A bare http://, https:// or www. address is a link whose label is the address, so it reads once.
 
