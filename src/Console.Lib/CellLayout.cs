@@ -775,7 +775,8 @@ public static class CellLayout
         // placeholder reads as text the user can edit, and the first keystroke appearing to REPLACE it is
         // then indistinguishable from an insert that went wrong.
         var showPlaceholder = state.Text.Length == 0 && !active;
-        var value = WordsOnly(showPlaceholder ? state.Placeholder : state.Text);
+        // As long as what the caret counts in (VtText.Words).
+        var value = VtText.Words(showPlaceholder ? state.Placeholder : state.Text);
         var fg = showPlaceholder ? colors.Placeholder : colors.Text;
 
         var cursor = Math.Clamp(state.CursorPos, 0, state.Text.Length);
@@ -1636,7 +1637,8 @@ public static class CellLayout
             return;
         }
 
-        var s = WordsOnly(text.Value);
+        // As long as what the layout measured (VtText.Words).
+        var s = VtText.Words(text.Value);
         if (s.Length > maxW)
         {
             s = Ellipsize(s, maxW, text.Trim);
@@ -1695,22 +1697,5 @@ public static class CellLayout
             attribute += "\e[1m";
         }
         viewport.Write($"{open}{new VtStyle(ink ?? text.Color, under).Apply(mode)}{attribute}{s}{VtStyle.Reset}{close}");
-    }
-
-    // A text or a field holds words, and nothing in them is for the terminal to act on: a control character, the escape
-    // that begins a sequence among them, is a blank. So the words keep their length, which the text was measured with and
-    // the caret of a field counts in.
-    private static string WordsOnly(string value)
-    {
-        var words = value.AsSpan();
-        return words.IndexOfAnyInRange('\u0000', '\u001f') < 0 && words.IndexOfAnyInRange('\u007f', '\u009f') < 0
-            ? value
-            : string.Create(value.Length, value, static (to, from) =>
-            {
-                for (var i = 0; i < to.Length; i++)
-                {
-                    to[i] = char.IsControl(from[i]) ? ' ' : from[i];
-                }
-            });
     }
 }

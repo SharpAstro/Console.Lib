@@ -24,6 +24,28 @@ namespace Console.Lib;
 /// </summary>
 public static class VtText
 {
+    /// <summary>
+    /// <paramref name="text"/> as words that somebody wrote, for a painter that states every escape itself: each control
+    /// character, one that begins a sequence among them, is a blank, so nothing in it is acted on by the terminal and it
+    /// keeps its length. A line end and a tab stay in a text of several <paramref name="lines"/>.
+    /// </summary>
+    internal static string Words(string text, bool lines = false)
+    {
+        var words = text.AsSpan();
+        return words.IndexOfAnyInRange('\u0000', '\u001f') < 0 && words.IndexOfAnyInRange('\u007f', '\u009f') < 0
+            ? text
+            : string.Create(text.Length, (text, lines), static (to, from) =>
+            {
+                var (text, lines) = from;
+                for (var i = 0; i < to.Length; i++)
+                {
+                    var stays = !char.IsControl(text[i])
+                        || lines && (text[i] is '\n' or '\t' || text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n');
+                    to[i] = stays ? text[i] : ' ';
+                }
+            });
+    }
+
     /// <summary>The columns <paramref name="rune"/> takes: 0, 1 or 2 (see <see cref="VtText"/>).</summary>
     public static int RuneWidth(Rune rune)
     {

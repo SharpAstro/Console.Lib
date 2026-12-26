@@ -116,7 +116,7 @@ public static class MarkdownOutput
         catch (Exception ex)
         {
             error?.WriteLine($"could not render markdown ({ex.Message}); emitting raw text.");
-            output.Write(markdown);
+            output.Write(VtText.Words(markdown, lines: true));
             return false;
         }
         output.Write(buffer.ToString());
