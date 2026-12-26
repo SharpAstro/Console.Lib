@@ -99,10 +99,10 @@ public abstract class MenuBase<T>(IVirtualTerminal terminal, TimeProvider timePr
         }
 
         terminal.WriteLine();
-        terminal.WriteLine(prompt);
+        terminal.WriteLine(VtText.Words(prompt, lines: true));
         for (var i = 0; i < items.Length; i++)
         {
-            terminal.WriteLine($"  {i + 1}) {items[i]}");
+            terminal.WriteLine($"  {i + 1}) {VtText.Words(items[i])}");
         }
 
         terminal.Write("> ");
@@ -133,7 +133,7 @@ public abstract class MenuBase<T>(IVirtualTerminal terminal, TimeProvider timePr
             var digit = input.Key - ConsoleKey.D1;
             if (digit >= 0 && digit < items.Length)
             {
-                terminal.WriteLine($"{digit + 1}) {items[digit]}");
+                terminal.WriteLine($"{digit + 1}) {VtText.Words(items[digit])}");
                 return MenuChoice.Row(digit);
             }
         }
@@ -363,6 +363,7 @@ public abstract class MenuBase<T>(IVirtualTerminal terminal, TimeProvider timePr
     /// </summary>
     private void WriteCenterPadded(int row, string text, int windowWidth, VtStyle? style = null)
     {
+        text = VtText.Words(text);
         var col = Math.Max(0, (windowWidth - text.Length) / 2);
         terminal.SetCursorPosition(0, row);
 

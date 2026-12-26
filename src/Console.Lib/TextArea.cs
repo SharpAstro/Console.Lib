@@ -64,6 +64,11 @@ namespace Console.Lib;
 /// approximation is documented here so a future content-loader knows to
 /// normalise tabs on load if exact alignment matters.
 /// </para>
+/// <para>
+/// <b>A line is drawn as words</b> (<see cref="VtText.Words"/>): a tab as those
+/// <see cref="TabWidth"/> blanks, so what follows it stands where the caret and
+/// a click have it, and any other control character as one blank.
+/// </para>
 /// </summary>
 #pragma warning disable CS0618 // TextAreaState is superseded by Editor; this widget still draws it for existing hosts.
 public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
@@ -201,14 +206,16 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     private void AppendLine(StringBuilder sb, int line, int cursorLine, int cursorCol, int contentWidth, ColorMode colorMode)
     {
         if (contentWidth <= 0) return;
-        var lineText = VtText.Words(State!.GetLine(line));
+        var source = State!.GetLine(line);
+        var lineText = Drawn(source);
 
         // Cursor in *bytes* — convert to char offset for slicing the decoded
-        // string. ASCII (the common case) makes this a no-op.
+        // string. ASCII (the common case) makes this a no-op. The offset is in
+        // the line as it is held; a blank drawn for a character has other bytes.
         var cursorCharOffset = -1;
         if (line == cursorLine)
         {
-            cursorCharOffset = ByteOffsetToCharOffset(lineText, cursorCol);
+            cursorCharOffset = DrawnOffset(source, ByteOffsetToCharOffset(source, cursorCol));
         }
 
         // Emit the part before the cursor, then the cursor cell (reverse-video
@@ -241,6 +248,14 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
         // colorMode currently unused — reserved for future inline-style emission.
         _ = colorMode;
     }
+
+    /// <summary>A document's line as it is drawn: a tab is <see cref="TabWidth"/> blanks, any other control character one.</summary>
+    private static string Drawn(string line)
+        => VtText.Words(line.Contains('\t') ? line.Replace("\t", new string(' ', TabWidth)) : line);
+
+    /// <summary>Where the character at <paramref name="charOffset"/> of <paramref name="line"/> stands in <see cref="Drawn"/>.</summary>
+    private static int DrawnOffset(string line, int charOffset)
+        => charOffset + (TabWidth - 1) * line.AsSpan(0, Math.Min(charOffset, line.Length)).Count('\t');
 
     private static int AppendClipped(StringBuilder sb, ReadOnlySpan<char> s, int budget)
     {
@@ -540,7 +555,7 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
                 var lineStart = buffer.LineStart(lineIdx);
                 var caretChar = lineIdx == caretLine && selStart < 0 && _caret is null ? caret - lineStart : -1;
                 sb.Append(fillStyle);
-                AppendEditorLine(sb, VtText.Words(buffer.GetLine(lineIdx)), lineStart, caretChar, selStart, selEnd, contentWidth);
+                AppendEditorLine(sb, buffer.GetLine(lineIdx), lineStart, caretChar, selStart, selEnd, contentWidth);
                 sb.Append(VtStyle.Reset);
             }
             else
@@ -575,10 +590,14 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
     /// video, a reversed space after the text where the selection runs on past the line break, clipped and padded to
     /// <paramref name="contentWidth"/>.
     /// </summary>
-    private static void AppendEditorLine(StringBuilder sb, string text, int lineStart, int caretChar, int selStart, int selEnd, int contentWidth)
+    private static void AppendEditorLine(StringBuilder sb, string line, int lineStart, int caretChar, int selStart, int selEnd, int contentWidth)
     {
         if (contentWidth <= 0) return;
-        bool Reversed(int i) => (selStart >= 0 && lineStart + i >= selStart && lineStart + i < selEnd) || i == caretChar;
+        var text = Drawn(line);
+        var caretAt = caretChar < 0 ? -1 : DrawnOffset(line, caretChar);
+        var (selFrom, selTo) = selStart < 0 ? (0, 0)
+            : (DrawnOffset(line, Math.Clamp(selStart - lineStart, 0, line.Length)), DrawnOffset(line, Math.Clamp(selEnd - lineStart, 0, line.Length)));
+        bool Reversed(int i) => (i >= selFrom && i < selTo) || i == caretAt;
 
         var written = 0;
         var i = 0;
@@ -594,9 +613,9 @@ public sealed class TextArea(ITerminalViewport viewport) : Widget(viewport)
             i = j;
         }
 
-        var lineEnd = lineStart + text.Length;
+        var lineEnd = lineStart + line.Length;
         var breakSelected = selStart >= 0 && selStart <= lineEnd && selEnd > lineEnd;
-        if (written < contentWidth && (caretChar == text.Length || breakSelected))
+        if (written < contentWidth && (caretAt == text.Length || breakSelected))
         {
             sb.Append(VtStyle.ReverseOn).Append(' ').Append(VtStyle.ReverseOff);
             written++;

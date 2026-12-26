@@ -286,13 +286,16 @@ internal sealed class Viewer
             output.Write("\e[0m\e[2J");
         }
 
-        output.Write($"\e[0m\e[{size.Height};1H\e[2K\e[2m{VtText.Clip(VtText.Words(StatusLine(place, area)), Math.Max(1, size.Width - 1))}\e[0m\e[?2026l");
+        output.Write($"\e[0m\e[{size.Height};1H\e[2K\e[2m{StatusRow(StatusLine(place, area), size.Width)}\e[0m\e[?2026l");
         _size = size;
 
         _terminal.Flush();
         _terminal.OutputStream.Write(Encoding.UTF8.GetBytes(output.ToString()));
         _terminal.OutputStream.Flush();
     }
+
+    /// <summary>The status line as it is written: a file's name is words, and the row is not filled to its last column.</summary>
+    internal static string StatusRow(string status, int width) => VtText.Clip(VtText.Words(status), Math.Max(1, width - 1));
 
     private string StatusLine(Placement? place, Frame area)
     {
