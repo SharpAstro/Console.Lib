@@ -54,20 +54,14 @@ namespace Console.Lib;
 /// <para>
 /// <b>Tab handling.</b> <see cref="HandleKey"/> on
 /// <see cref="ConsoleKey.Tab"/> inserts four spaces (a soft tab) — content
-/// authored inside the widget never contains <c>\t</c>. Loaded files that
-/// <em>do</em> contain real tab bytes are mapped at <see cref="TabWidth"/>
-/// (4) cells in click-positioning, which matches the soft-tab convention
-/// but <em>not</em> xterm's default 8-column hard tab stop. So clicking past
-/// a hard tab in a loaded file may land a few bytes off in the unrelated
-/// case where the source uses 8-column tabs. The realistic content of the
-/// lalr-tui consumer (YAML grammars, source input) doesn't hit this; the
-/// approximation is documented here so a future content-loader knows to
-/// normalise tabs on load if exact alignment matters.
+/// authored inside the widget never contains <c>\t</c>. A real tab of a loaded
+/// file is drawn as <see cref="TabWidth"/> (4) blanks, and the caret and a click
+/// count it as those, so what follows it stands where they have it. It never
+/// reaches the terminal, whose own tab stops play no part.
 /// </para>
 /// <para>
-/// <b>A line is drawn as words</b> (<see cref="VtText.Words"/>): a tab as those
-/// <see cref="TabWidth"/> blanks, so what follows it stands where the caret and
-/// a click have it, and any other control character as one blank.
+/// <b>A line is drawn as words</b> (<see cref="VtText.Words"/>): any other
+/// control character in it is one blank.
 /// </para>
 /// </summary>
 #pragma warning disable CS0618 // TextAreaState is superseded by Editor; this widget still draws it for existing hosts.
