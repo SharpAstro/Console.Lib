@@ -775,7 +775,7 @@ public static class CellLayout
         // placeholder reads as text the user can edit, and the first keystroke appearing to REPLACE it is
         // then indistinguishable from an insert that went wrong.
         var showPlaceholder = state.Text.Length == 0 && !active;
-        var value = showPlaceholder ? state.Placeholder : state.Text;
+        var value = WordsOnly(showPlaceholder ? state.Placeholder : state.Text);
         var fg = showPlaceholder ? colors.Placeholder : colors.Text;
 
         var cursor = Math.Clamp(state.CursorPos, 0, state.Text.Length);
@@ -1697,8 +1697,9 @@ public static class CellLayout
         viewport.Write($"{open}{new VtStyle(ink ?? text.Color, under).Apply(mode)}{attribute}{s}{VtStyle.Reset}{close}");
     }
 
-    // A text node holds words, and nothing in them is for the terminal to act on: a control character, the escape that
-    // begins a sequence among them, is a blank. So the text keeps the length it was measured with.
+    // A text or a field holds words, and nothing in them is for the terminal to act on: a control character, the escape
+    // that begins a sequence among them, is a blank. So the words keep their length, which the text was measured with and
+    // the caret of a field counts in.
     private static string WordsOnly(string value)
     {
         var words = value.AsSpan();

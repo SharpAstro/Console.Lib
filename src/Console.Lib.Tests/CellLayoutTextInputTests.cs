@@ -144,6 +144,27 @@ public class CellLayoutTextInputTests
         RowText(buffer, 8).ShouldBe("-33.8   ");
     }
 
+    /// <summary>
+    /// A value or a placeholder can be filled in from elsewhere. What it holds is drawn and not acted on, selected or not,
+    /// and the caret stands where it is counted.
+    /// </summary>
+    [Fact]
+    public void AValueOrAPlaceholder_IsDrawnAndNotActedOn()
+    {
+        const string words = "a\e[31mb\u009bc";
+        RowText(Paint(new TextInputState { Placeholder = words }, width: 12).Buffer, 12).ShouldBe("a [31mb c   ");
+
+        var state = new TextInputState { Text = words };
+        Focused(state);
+        state.SelectionAnchor = 0;
+        state.CursorPos = words.Length;
+        var (buffer, viewport) = Paint(state, width: 12);
+
+        RowText(buffer, 12).ShouldBe("a [31mb c   ");
+        Enumerable.Range(0, words.Length).Select(x => buffer.BackAt(x, 0).Style).Distinct().ShouldHaveSingleItem();
+        viewport.Caret!.Value.Column.ShouldBe(words.Length);
+    }
+
     // ---- The caret ----
 
     [Fact]

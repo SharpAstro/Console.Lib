@@ -196,6 +196,26 @@ public class CellLayoutLinkTests
         rows.SelectMany(r => r).Where(c => c.Glyph != ' ').Select(c => c.Style).Distinct().ShouldHaveSingleItem();
     }
 
+    /// <summary>
+    /// A link's target can be what a document says. Painted straight to a terminal, and as a diffed frame, what is sent is
+    /// one link and the words: a control character in the target is percent-encoded and begins no sequence of its own.
+    /// </summary>
+    [Fact]
+    public void AControlCharacterInALinksTarget_IsPercentEncoded()
+    {
+        const string target = "https://x/\e]52;c;eA==\a\u009b";
+        const string sent = "https://x/%1B]52;c;eA==%07%C2%9B";
+        Osc8.Open(target).ShouldBe($"\e]8;;{sent}\a");
+        Osc8.Open(target, "1").ShouldBe($"\e]8;id=1;{sent}\a");
+        MarkdownRenderer.Hyperlink(target, ColorMode.TrueColor).Open.ShouldBe($"\e]8;;{sent}\a");
+
+        var tree = Layout.Builder.Markdown($"[click]({target})", new Layout.MarkdownStyle { OnLink = _ => { } }).WStar().HStar();
+        var buffer = Paint(tree, 24, 1, ColorMode.TrueColor);
+
+        Enumerable.Range(0, 5).Select(x => buffer.BackAt(x, 0)).ShouldAllBe(c => c.Link == sent);
+        string.Concat(Enumerable.Range(0, 24).Select(x => buffer.BackAt(x, 0).Glyph)).TrimEnd().ShouldBe("click");
+    }
+
     private sealed class NullSink : ICellSink
     {
         public void MoveTo(int column, int row) { }
