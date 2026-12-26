@@ -27,7 +27,8 @@ public static class VtText
     /// <summary>
     /// <paramref name="text"/> as words that somebody wrote, for a painter that states every escape itself: each control
     /// character, one that begins a sequence among them, is a blank, so nothing in it is acted on by the terminal and it
-    /// keeps its length. A line end and a tab stay in a text of several <paramref name="lines"/>.
+    /// keeps its length. In a text of several <paramref name="lines"/> a tab and a line end stay; a carriage return that
+    /// ends a line by itself becomes a line feed, as a terminal would write the next line over the one it ends.
     /// </summary>
     internal static string Words(string text, bool lines = false)
     {
@@ -39,9 +40,12 @@ public static class VtText
                 var (text, lines) = from;
                 for (var i = 0; i < to.Length; i++)
                 {
-                    var stays = !char.IsControl(text[i])
-                        || lines && (text[i] is '\n' or '\t' || text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n');
-                    to[i] = stays ? text[i] : ' ';
+                    to[i] = text[i] switch
+                    {
+                        '\n' or '\t' when lines => text[i],
+                        '\r' when lines => i + 1 < text.Length && text[i + 1] == '\n' ? '\r' : '\n',
+                        var c => char.IsControl(c) ? ' ' : c,
+                    };
                 }
             });
     }
