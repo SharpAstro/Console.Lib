@@ -130,6 +130,8 @@ builds are published for:
 | Windows | `win-x64` | `win-arm64` |
 | macOS | `osx-x64` | `osx-arm64` |
 
+Those for macOS can appear some time after the others.
+
 Each archive contains the `mdcat` executable plus the `Fonts/` directory (the
 bundled math font must sit next to the binary). Extract it and put the folder
 on your `PATH`, e.g.:
