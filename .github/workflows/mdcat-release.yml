@@ -28,28 +28,30 @@ jobs:
   build:
     name: ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # The oldest Ubuntu there is a runner for, on purpose: a native program needs at least the glibc it was
-          # linked against. The mdcat 7.4.0 for x64 came from ubuntu-latest and asks for the glibc of Ubuntu 26.04,
-          # so it starts on nothing older.
-          - { os: ubuntu-22.04,     rid: linux-x64 }
-          - { os: ubuntu-22.04-arm, rid: linux-arm64 }
+          # An old Ubuntu, on purpose: a native program needs at least the glibc it was linked against. The mdcat 7.4.0
+          # for x64 came from ubuntu-latest and asks for the glibc of Ubuntu 26.04, so it starts on nothing older.
+          # In a container, because GitHub's own machines with Ubuntu 22.04 are gone from April 2027 on.
+          - { os: ubuntu-latest,    rid: linux-x64,   container: 'ubuntu:22.04' }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64, container: 'ubuntu:22.04' }
           - { os: windows-latest,   rid: win-x64 }
           - { os: windows-11-arm,   rid: win-arm64 }
     steps: &build-steps
+      # Native AOT on Linux links with clang and needs zlib headers. The rest is what the container has not got:
+      # git for the checkout, curl to fetch .NET, and ICU, which the SDK does not start without.
+      - name: Install prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates clang curl git libicu70 zlib1g-dev
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-
-      # Native AOT on Linux links with clang and needs zlib headers.
-      - name: Install AOT prerequisites (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
 
       - name: Compute version
         shell: bash
@@ -83,11 +85,14 @@ jobs:
           echo "mdcat needs $needs"
           test "$(printf '%s\n' "$needs" GLIBC_2.35 | sort -V | tail -1)" = GLIBC_2.35
 
+      # What it cannot render it writes as it is, and still ends with 0. A rendered heading has no # any more.
       # Not the Intel program on an Apple silicon runner: that needs Rosetta.
-      - name: Start it
+      - name: Let it render its README
         if: matrix.rid != 'osx-x64'
         shell: bash
-        run: publish/mdcat --plain src/MdCat/README.md
+        run: |
+          publish/mdcat --plain src/MdCat/README.md | tee rendered.txt
+          grep -q '^mdcat[[:space:]]*$' rendered.txt
 
       - name: Stage archive contents
         shell: bash
