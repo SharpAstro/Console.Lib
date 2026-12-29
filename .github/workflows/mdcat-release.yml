@@ -36,9 +36,7 @@ jobs:
           - { os: ubuntu-24.04-arm, rid: linux-arm64 }
           - { os: windows-latest,   rid: win-x64 }
           - { os: windows-11-arm,   rid: win-arm64 }
-          - { os: macos-13,         rid: osx-x64 }
-          - { os: macos-latest,     rid: osx-arm64 }
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
@@ -107,6 +105,21 @@ jobs:
             mdcat-*.tar.gz
           retention-days: 7
 
+  # The same for macOS, in a job of its own because a release does not wait for it. GitHub does not always have a Mac
+  # free, and cancels a job that got none within 15 minutes. "Re-run failed jobs" then builds the files and adds them.
+  # Apple silicon links the Intel binary too: the runners that were Intel Macs (macos-13) are retired, and the one
+  # release that asked for one never came out.
+  build-mac:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, rid: osx-x64 }
+          - { os: macos-latest, rid: osx-arm64 }
+    steps: *build-steps
+
   release:
     needs: build
     if: github.event_name == 'push'
@@ -115,8 +128,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           # Only the mdcat archives: an unfiltered download takes every artifact the run made, and the release
-          # uploads all of dist/ (openphd2-multiscope's release failed on a log artifact this way).
-          pattern: mdcat-*
+          # uploads all of dist/ (openphd2-multiscope's release failed on a log artifact this way). And not the
+          # ones for macOS, which can be there by now: release-mac adds them.
+          pattern: mdcat-{win,linux}-*
           path: dist
           merge-multiple: true
 
@@ -128,3 +142,19 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "mdcat ${GITHUB_REF_NAME#mdcat-v}" \
             --generate-notes
+
+  release-mac:
+    needs: [ release, build-mac ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mdcat-osx-*
+          path: dist
+          merge-multiple: true
+
+      - name: Add the macOS archives to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # --clobber, since an upload that broke off can leave an empty file of that name behind.
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
