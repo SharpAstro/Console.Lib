@@ -130,7 +130,8 @@ builds are published for:
 | Windows | `win-x64` | `win-arm64` |
 | macOS | `osx-x64` | `osx-arm64` |
 
-Those for macOS can appear some time after the others.
+Those for macOS can appear some time after the others. Those for Linux need glibc
+2.35 or newer, which Ubuntu 22.04, Debian 12 and Raspberry Pi OS 12 have.
 
 Each archive contains the `mdcat` executable plus the `Fonts/` directory (the
 bundled math font must sit next to the binary). Extract it and put the folder

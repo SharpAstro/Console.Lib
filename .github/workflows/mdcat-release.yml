@@ -32,8 +32,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,    rid: linux-x64 }
-          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          # The oldest Ubuntu there is a runner for, on purpose: a native program needs at least the glibc it was
+          # linked against. The mdcat 7.4.0 for x64 came from ubuntu-latest and asks for the glibc of Ubuntu 26.04,
+          # so it starts on nothing older.
+          - { os: ubuntu-22.04,     rid: linux-x64 }
+          - { os: ubuntu-22.04-arm, rid: linux-arm64 }
           - { os: windows-latest,   rid: win-x64 }
           - { os: windows-11-arm,   rid: win-arm64 }
     steps: &build-steps
@@ -70,6 +73,15 @@ jobs:
             -c Release -r ${{ matrix.rid }} --self-contained \
             -p:Version="$VERSION" \
             -o publish
+
+      # What the README promises: Ubuntu 22.04 has glibc 2.35.
+      - name: Check which glibc it needs (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          needs=$(objdump -T publish/mdcat | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          echo "mdcat needs $needs"
+          test "$(printf '%s\n' "$needs" GLIBC_2.35 | sort -V | tail -1)" = GLIBC_2.35
 
       - name: Stage archive contents
         shell: bash
