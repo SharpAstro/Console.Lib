@@ -143,8 +143,11 @@ jobs:
             --title "mdcat ${GITHUB_REF_NAME#mdcat-v}" \
             --generate-notes
 
+  # Runs when one Mac row built nothing too, so the other's archive is added now and not only once a re-run succeeds.
+  # A tag only: after a dry run "release" is skipped, not successful.
   release-mac:
     needs: [ release, build-mac ]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
